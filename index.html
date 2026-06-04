@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>跨领域迁移 Agent - 定制化 AI 仿写平台</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Import Modern Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Background Glow Effects -->
+    <div class="glow-bg glow-1"></div>
+    <div class="glow-bg glow-2"></div>
+
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo">🧬</div>
+                <div class="brand-name">
+                    <h1>X-Transfer</h1>
+                    <span>跨领域迁移 Agent</span>
+                </div>
+            </div>
+
+            <nav class="steps-nav">
+                <div class="nav-item active" id="nav-step1" onclick="switchStep(1)">
+                    <div class="nav-icon">1</div>
+                    <div class="nav-label">
+                        <h4>账号风格指纹</h4>
+                        <p>分析用户专属人设</p>
+                    </div>
+                </div>
+                <div class="nav-item disabled" id="nav-step2" onclick="switchStep(2)">
+                    <div class="nav-icon">2</div>
+                    <div class="nav-label">
+                        <h4>爆款传播骨架</h4>
+                        <p>解构爆款行文节奏</p>
+                    </div>
+                </div>
+                <div class="nav-item disabled" id="nav-step3" onclick="switchStep(3)">
+                    <div class="nav-icon">3</div>
+                    <div class="nav-label">
+                        <h4>生成与微调优化</h4>
+                        <p>直接生成并对话微调</p>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="btn btn-secondary btn-settings" id="btn-open-settings">
+                    <span class="icon">⚙️</span> API 设置
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <!-- Top bar -->
+            <header class="topbar">
+                <div class="model-status">
+                    <span class="pulse-indicator"></span>
+                    <span class="status-text">模型提供商: <strong id="current-provider-txt">Gemini (模拟)</strong></span>
+                </div>
+                <div class="theme-actions">
+                    <span class="badge">MVP 雏形版</span>
+                </div>
+            </header>
+
+            <!-- Step 1 Pane: Style Fingerprint -->
+            <section class="step-pane active" id="pane-step1">
+                <div class="pane-header">
+                    <h2>🧬 第一步：提取“风格指纹” (Style Fingerprint)</h2>
+                    <p>导入或输入您的账号历史笔记，分析并生成您专属的“人设、语气、表达习惯和表达结构”。</p>
+                </div>
+
+                <div class="split-layout">
+                    <!-- Left Inputs -->
+                    <div class="input-card card">
+                        <div class="card-header border-b-none">
+                            <h3>导入数据</h3>
+                            <div class="input-mode-tabs">
+                                <button type="button" class="tab-btn active" id="tab-mode-manual" onclick="toggleInputMode('manual')">✍️ 手动粘贴</button>
+                                <button type="button" class="tab-btn" id="tab-mode-search" onclick="toggleInputMode('search')">🔍 公众号搜索</button>
+                                <button type="button" class="tab-btn" id="tab-mode-saved" onclick="toggleInputMode('saved')">📂 保存的报告</button>
+                            </div>
+                        </div>
+
+                        <!-- Manual Input Fields -->
+                        <div id="fields-mode-manual">
+                            <div class="card-presets-bar">
+                                <span class="label">快捷预设:</span>
+                                <button type="button" class="preset-btn" onclick="loadAccountPreset('career')">温和职场学姐</button>
+                                <button type="button" class="preset-btn" onclick="loadAccountPreset('tech')">犀利数码评测</button>
+                            </div>
+                            <div class="form-group">
+                                <label for="acc-niche">账号领域/定位</label>
+                                <input type="text" id="acc-niche" placeholder="例如：职场成长、数码科普、美食分享...">
+                            </div>
+                            <div class="form-group">
+                                <label for="acc-posts">代表帖子（粘贴 1-3 篇具有您典型风格的帖子，用换行分割）</label>
+                                <textarea id="acc-posts" rows="12" placeholder="帖子1：今天想聊聊被很多职场人忽视的「边界感」...&#10;&#10;帖子2：最近收到一些私信，大家似乎都在为「学历焦虑」失眠..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Search Input Fields -->
+                        <div id="fields-mode-search" class="hidden">
+                            <div class="card-presets-bar">
+                                <span class="label">热门公众号预设:</span>
+                                <button type="button" class="preset-btn" onclick="setSearchNichePreset('科技美学')">科技美学</button>
+                                <button type="button" class="preset-btn" onclick="setSearchNichePreset('十点读书')">十点读书</button>
+                                <button type="button" class="preset-btn" onclick="setSearchNichePreset('差评')">差评</button>
+                                <button type="button" class="preset-btn" onclick="setSearchNichePreset('新世相')">新世相</button>
+                            </div>
+                            <div class="form-group">
+                                <label for="acc-platform">选择账号平台</label>
+                                <select id="acc-platform">
+                                    <option value="wechat">微信公众号</option>
+                                    <option value="xiaohongshu" disabled>小红书 (开发中)</option>
+                                    <option value="zhihu" disabled>知乎 (开发中)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="acc-search-name">公众号名称</label>
+                                <input type="text" id="acc-search-name" placeholder="请输入精准的公众号名称">
+                            </div>
+                        </div>
+
+                        <!-- Saved Profiles List -->
+                        <div id="fields-mode-saved" class="hidden">
+                            <div class="saved-profiles-list" id="saved-profiles-list">
+                                <div class="empty-state">
+                                    <p>暂无保存的分析报告</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Crawling Log Terminal -->
+                        <div class="search-logs-console hidden" id="search-logs-box">
+                            <!-- Logs will stream here -->
+                        </div>
+
+                        <button class="btn btn-primary w-full" id="btn-analyze-style" onclick="handleStyleAction()">
+                            <span id="btn-analyze-icon">✨</span> <span id="btn-analyze-text">提取风格指纹</span>
+                        </button>
+                    </div>
+
+                    <!-- Right Analysis Output -->
+                    <div class="output-card card" id="style-output-card">
+                        <div class="empty-state" id="style-empty">
+                            <div class="empty-icon">🧬</div>
+                            <h4>风格指纹未提取</h4>
+                            <p>请在左侧填写或选择预设模板，然后点击“提取风格指纹”开始分析。</p>
+                        </div>
+                        <div class="loading-state hidden" id="style-loading">
+                            <div class="spinner"></div>
+                            <h4>AI 正在提取账号特征...</h4>
+                            <p>分析近期帖子、语气、目标受众、典型结构中...</p>
+                        </div>
+                        <div class="analysis-results hidden" id="style-results">
+                            <div class="results-header">
+                                <span class="success-badge">提取成功</span>
+                                <h3>您的“风格指纹”画像</h3>
+                            </div>
+                            <div class="profile-grids">
+                                <div class="profile-item">
+                                    <span class="label">🧬 账号定位 (Positioning)</span>
+                                    <p id="profile-positioning">-</p>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">👤 核心人设 (Persona)</span>
+                                    <p id="profile-persona">-</p>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">🎯 目标受众 (Audience)</span>
+                                    <p id="profile-audience">-</p>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">📝 内容核心 (Content)</span>
+                                    <p id="profile-content">-</p>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">🗣️ 语言特色 (Language)</span>
+                                    <p id="profile-language">-</p>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">👁️ 视觉排版 (Visual)</span>
+                                    <p id="profile-visual">-</p>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">❤️ 情绪价值 (Emotion)</span>
+                                    <p id="profile-emotion">-</p>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">🧩 常用结构 (Structure)</span>
+                                    <div class="tags-container" id="profile-structure">-</div>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">💬 读者互动 (Interaction)</span>
+                                    <p id="profile-interaction">-</p>
+                                </div>
+                                <div class="profile-item">
+                                    <span class="label">💰 变现路径 (Conversion)</span>
+                                    <p id="profile-conversion">-</p>
+                                </div>
+                            </div>
+                            <div class="action-footer">
+                                <div class="footer-buttons" id="style-footer-buttons">
+                                    <button type="button" class="btn btn-secondary" onclick="saveCurrentProfile()">💾 保存分析报告</button>
+                                    <button type="button" class="btn btn-success" onclick="goToStep(2)">下一步：解构爆款 ➡️</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 2 Pane: Viral Skeleton -->
+            <section class="step-pane" id="pane-step2">
+                <div class="pane-header">
+                    <h2>🦴 第二步：解构“爆款骨架” (Viral Skeleton)</h2>
+                    <p>输入其他领域的优质爆款文章。模型将剥离具体的行业词汇，仅提炼出其“核心钩子、叙事节奏和情绪递进脉络”。</p>
+                </div>
+
+                <div class="split-layout">
+                    <!-- Left Inputs -->
+                    <div class="input-card card">
+                        <div class="card-header border-b-none">
+                            <h3>选择爆款来源</h3>
+                            <div class="input-mode-tabs">
+                                <button type="button" class="tab-btn active" id="tab-viral-manual" onclick="toggleViralMode('manual')">✍️ 手动粘贴</button>
+                                <button type="button" class="tab-btn" id="tab-viral-trending" onclick="toggleViralMode('trending')">🔥 账号热点话题</button>
+                            </div>
+                        </div>
+
+                        <!-- Manual Input Fields -->
+                        <div id="fields-viral-manual">
+                            <div class="card-presets-bar">
+                                <span class="label">快捷预设:</span>
+                                <button type="button" class="preset-btn" onclick="loadViralPreset('recipe')">爆款美食清单</button>
+                                <button type="button" class="preset-btn" onclick="loadViralPreset('finance')">爆款理财避坑</button>
+                            </div>
+                            <div class="form-group">
+                                <label for="viral-title">爆款标题</label>
+                                <input type="text" id="viral-title" placeholder="请输入爆款标题">
+                            </div>
+                            <div class="form-group">
+                                <label for="viral-content">爆款正文 / 口播文案</label>
+                                <textarea id="viral-content" rows="12" placeholder="在此粘贴爆款文章的完整内容..."></textarea>
+                            </div>
+                            <button class="btn btn-primary w-full" id="btn-analyze-viral" onclick="analyzeViralSkeleton()">
+                                <span>✨</span> 提取爆款骨架
+                            </button>
+                        </div>
+
+                        <!-- Trending/Search Hot Topic Fields -->
+                        <div id="fields-viral-trending" class="hidden">
+                            <!-- 1. Hot Topic Recommendations -->
+                            <div class="form-group">
+                                <label>🔥 账号相关热点话题推荐 (点击直接展示内容)</label>
+                                <div id="viral-hot-topics-container" class="trending-topics-grid">
+                                    <div class="empty-state-mini">
+                                        <p>请先在第一步中提取风格指纹以获得推荐</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 2. Manual Topic Search -->
+                            <div class="form-group">
+                                <label for="viral-topic-search-input">🔍 手动搜索/输入热点话题</label>
+                                <div class="search-input-group">
+                                    <input type="text" id="viral-topic-search-input" placeholder="输入感兴趣的热点话题，如：大厂人副业、避坑降噪耳机...">
+                                    <button class="btn btn-secondary" onclick="searchTrendingTopic()">搜索话题</button>
+                                </div>
+                            </div>
+
+                            <!-- 3. Searched Topic Detail Viewer (glowing viewport) -->
+                            <div id="searched-topic-detail" class="topic-detail-viewport hidden">
+                                <div class="topic-detail-header">
+                                    <span class="topic-badge">🔥 热点话题内容概览</span>
+                                    <h4 id="detail-topic-title">-</h4>
+                                </div>
+                                <div class="topic-detail-body">
+                                    <div class="detail-section">
+                                        <h5>📌 话题大致内容/热度背景</h5>
+                                        <p id="detail-topic-overview">-</p>
+                                    </div>
+                                    <div class="detail-section">
+                                        <h5>📝 典型爆款样本内容</h5>
+                                        <div class="sample-content-box" id="detail-topic-sample">-</div>
+                                    </div>
+                                </div>
+                                <div class="topic-detail-footer flex-column" style="display: flex; flex-direction: column; gap: 8px;">
+                                    <button class="btn btn-primary w-full btn-glow" onclick="directGenerateFromTopic()">
+                                        ⚡️ 直接以此话题生成文章 (继承人设风格)
+                                    </button>
+                                    <button class="btn btn-secondary w-full" onclick="importSearchedTopicToAnalyze()">
+                                        👉 导入此样本并提取爆款骨架 (套用骨架仿写)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- Right Analysis Output -->
+                    <div class="output-card card" id="viral-output-card">
+                        <div class="empty-state" id="viral-empty">
+                            <div class="empty-icon">🦴</div>
+                            <h4>爆款骨架未解构</h4>
+                            <p>请在左侧填写或选择预设爆款，点击“提取爆款骨架”开始解构。</p>
+                        </div>
+                        <div class="loading-state hidden" id="viral-loading">
+                            <div class="spinner"></div>
+                            <h4>AI 正在深度解构爆款逻辑...</h4>
+                            <p>提取情绪节奏、钩子技巧、黄金行文结构中...</p>
+                        </div>
+                        <div class="analysis-results hidden" id="viral-results">
+                            <div class="results-header">
+                                <span class="success-badge">解构成功</span>
+                                <h3>可复用的“爆款骨架”</h3>
+                            </div>
+                            <div class="skeleton-details">
+                                <div class="skeleton-block">
+                                    <div class="block-title">🪝 核心 Hook 技巧</div>
+                                    <p id="sk-hook">-</p>
+                                </div>
+                                <div class="skeleton-block">
+                                    <div class="block-title">📈 情绪递进脉络</div>
+                                    <p id="sk-emotion">-</p>
+                                </div>
+                                <div class="skeleton-block">
+                                    <div class="block-title">🧬 黄金内容结构 (Narrative Path)</div>
+                                    <ol class="narrative-list" id="sk-structure"></ol>
+                                </div>
+                                <div class="skeleton-block">
+                                    <div class="block-title">🚀 流量驱动因素 (Viral Driver)</div>
+                                    <p id="sk-driver">-</p>
+                                </div>
+                            </div>
+                            <div class="action-footer">
+                                <button class="btn btn-success" onclick="goToStep(3)">下一步：跨领域迁移配置 ➡️</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 3 Pane: Transfer Settings -->
+            <section class="step-pane" id="pane-step3">
+                <div class="pane-header">
+                    <h2>🎯 第三步：自适应风格转化配置 (Style Adaptation & Rewrite Config)</h2>
+                    <p>根据第一步提取的本账号风格，将第二步选好的爆款帖子或热门话题，转化为符合您风格的公众号文章。</p>
+                </div>
+
+                <div class="transfer-grid">
+                    <!-- Config Box -->
+                    <div class="card config-card">
+                        <h3>公众号风格自适应转化配置</h3>
+                        
+                        <div class="form-group">
+                            <label>目标公众号定位</label>
+                            <div class="static-value-display" id="display-target-niche">未提取 (默认职场成长)</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>所选/自适应转化主题</label>
+                            <div class="static-value-display" id="display-custom-topic">请先在第二步完成爆款/话题提取</div>
+                            <input type="hidden" id="custom-topic" value="">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="custom-insights">💡 注入我的个性化观点/案例/素材 (可选)</label>
+                            <textarea id="custom-insights" rows="3" placeholder="例如：加入我上个月遇到的一个项目实例... 或者：补充我对这个话题的独特观点，使文章真正转化为您自己的内容。"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="override-tone">微调语气强度 (可选)</label>
+                            <select id="override-tone">
+                                <option value="default">完全继承我的风格特征</option>
+                                <option value="humorous">加入 20% 幽默调侃</option>
+                                <option value="assertive">加入 20% 犀利痛击</option>
+                                <option value="empathetic">加入 20% 温柔共情</option>
+                            </select>
+                        </div>
+
+                        <button class="btn btn-primary w-full btn-large btn-glow" id="btn-run-generation" onclick="runFinalGeneration()">
+                            ⚡️ 生成初版成品
+                        </button>
+                    </div>
+
+                    <!-- Pipeline Summary -->
+                    <div class="card summary-card">
+                        <h3>迁移链路看板</h3>
+                        <div class="pipeline-track">
+                            <div class="track-node">
+                                <div class="node-icon">👤</div>
+                                <div class="node-content">
+                                    <strong>继承人设:</strong>
+                                    <span id="summary-persona">未提取</span>
+                                </div>
+                            </div>
+                            <div class="track-arrow">⬇️</div>
+                            <div class="track-node">
+                                <div class="node-icon">🦴</div>
+                                <div class="node-content">
+                                    <strong>套用结构骨架:</strong>
+                                    <span id="summary-skeleton">未提取</span>
+                                </div>
+                            </div>
+                            <div class="track-arrow">⬇️</div>
+                            <div class="track-node">
+                                <div class="node-icon">🎯</div>
+                                <div class="node-content">
+                                    <strong>切入目标话题:</strong>
+                                    <span id="summary-topic">未指定</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generation & Dialogue Tuning Workspace -->
+                <div class="generation-workspace hidden" id="generation-workspace" style="margin-top: 30px;">
+                    <div class="workspace-divider" style="height: 1px; background: rgba(255,255,255,0.06); margin-bottom: 24px;"></div>
+                    <div class="pane-header">
+                        <h2>🔮 仿写生成与智能微调</h2>
+                        <p>初版文章已生成！您可以在左侧查看或复制成品，在右侧对话框中输入指令进行多次微调优化。</p>
+                    </div>
+                    
+                    <div class="results-grid">
+                        <!-- Left: Polished Draft Viewport -->
+                        <div class="card final-card">
+                            <div class="card-header">
+                                <h3>📝 仿写生成成品</h3>
+                                <button class="btn btn-secondary btn-sm" id="btn-copy-final" onclick="copyFinalPost()" disabled>
+                                    📋 复制文案
+                                </button>
+                            </div>
+                            <div class="final-box" id="final-post-box">
+                                <div class="empty-state">
+                                    <div class="empty-icon">💎</div>
+                                    <h4>等待生成成品</h4>
+                                    <p>AI 将融合您的风格画像与爆款骨架，在此输出高质量的仿写文章。</p>
+                                </div>
+                            </div>
+
+                            <!-- Agent Self-Reflection Logs -->
+                            <div class="critique-box hidden" id="critique-box-wrapper">
+                                <div class="box-label text-rose">🔍 Agent 闭环自检反思日志</div>
+                                <ul class="critique-list" id="critique-list">
+                                    <!-- Dynamic check items -->
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Right: Interactive Tuning Chat -->
+                        <div class="card refinement-card" id="refinement-dialogue-panel">
+                            <div class="card-header">
+                                <h3>💬 智能微调对话框</h3>
+                                <span class="badge" style="background: rgba(0, 242, 254, 0.1); color: var(--color-primary); border: 1px solid rgba(0, 242, 254, 0.2);">AI Copilot</span>
+                            </div>
+                            
+                            <div class="refinement-chat-container">
+                                <div class="refinement-chat-history" id="refinement-chat-history">
+                                    <!-- Messages will appear here -->
+                                </div>
+                                
+                                <div class="refinement-chat-input-area">
+                                    <textarea id="refinement-input" rows="2" placeholder="输入微调指令，例如：&#10;- 语气再幽默调侃一些&#10;- 将字数缩短三分之一&#10;- 多添加一些表情符号点缀"></textarea>
+                                    <button class="btn btn-primary" id="btn-send-refinement" onclick="sendRefinementPrompt()">
+                                        发送微调 🚀
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- API Settings Modal -->
+    <div class="modal-backdrop hidden" id="settings-modal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>⚙️ 模型与 API 配置</h3>
+                <button type="button" class="modal-close" id="btn-close-settings" onclick="closeSettingsModal()">&times;</button>
+            </div>
+            <div class="modal-body settings-split">
+                <!-- Left Pane: Configurations List -->
+                <div class="settings-list-pane">
+                    <button type="button" class="btn btn-secondary w-full" id="btn-add-config" onclick="createNewConfig()">➕ 新建配置</button>
+                    <div class="settings-list" id="settings-configs-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- Right Pane: Edit Form -->
+                <div class="settings-form-pane">
+                    <input type="hidden" id="settings-id">
+                    <div class="form-group">
+                        <label for="settings-name">配置名称</label>
+                        <input type="text" id="settings-name" placeholder="例如：我的 Gemini 2.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="settings-provider">API 提供商</label>
+                        <select id="settings-provider" onchange="onProviderChange()">
+                            <option value="gemini">Google Gemini</option>
+                            <option value="openai">OpenAI (ChatGPT)</option>
+                            <option value="anthropic">Anthropic (Claude)</option>
+                            <option value="deepseek">DeepSeek</option>
+                            <option value="custom">Custom (OpenAI 兼容端)</option>
+                            <option value="mock">Local Simulator (无需 API Key)</option>
+                        </select>
+                    </div>
+
+                    <div id="api-keys-container">
+                        <div class="form-group" id="group-key">
+                            <label for="settings-key" id="label-key">API Key</label>
+                            <div class="input-password-wrapper">
+                                <input type="password" id="settings-key" placeholder="请输入 API Key">
+                                <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('settings-key', this)">🙈</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="group-url">
+                            <label for="settings-url">API Base URL (可选)</label>
+                            <input type="text" id="settings-url" placeholder="默认官方接口地址">
+                        </div>
+
+                        <div class="form-group" id="group-model">
+                            <label for="settings-model" id="label-model">模型名称</label>
+                            <input type="text" id="settings-model" placeholder="gpt-4o-mini">
+                        </div>
+                    </div>
+
+                    <div class="settings-actions">
+                        <button type="button" class="btn btn-danger" id="btn-delete-config" onclick="deleteConfig()">🗑️ 删除</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="alert-info-mini">
+                    💡 密钥安全保存在本地浏览器 <code>localStorage</code> 中
+                </div>
+                <button type="button" class="btn btn-secondary" id="btn-cancel-settings" onclick="closeSettingsModal()">取消</button>
+                <button type="button" class="btn btn-secondary" id="btn-save-settings" onclick="saveActiveConfig()">💾 保存配置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Warning Toast -->
+    <div class="toast hidden" id="warning-toast">
+        <div class="toast-content">
+            <span class="toast-icon">⚠️</span>
+            <div class="toast-message">
+                <h4 id="toast-title">需要配置 API Key</h4>
+                <p id="toast-body">请在设置中配置对应的 API 密钥以分析自定义内容。</p>
+            </div>
+        </div>
+        <button class="toast-close" onclick="hideToast()">&times;</button>
+    </div>
+
+    <!-- Script Entry -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1085 @@
+import { ConfigManager } from '../core/ConfigManager.js';
+import { PromptLibrary } from '../data/PromptLibrary.js';
+import { ProfileManager } from '../core/ProfileManager.js';
+
+// Will be initialized in init()
+let engine = null;
+
+// --- Global UI State ---
+let currentStep = 1;
+let selectedPresetAccount = '';
+let selectedPresetViral = '';
+let targetNiche = 'tech';
+let searchMode = 'manual';
+let viralMode = 'manual';
+let currentSearchedTopicDetail = null;
+let lastUsedTopic = '';
+
+export const UIController = {
+    init: (workflowEngine) => {
+        engine = workflowEngine;
+        ConfigManager.loadConfigs();
+        UIController.initEventListeners();
+        UIController.updateProviderStatusText();
+        UIController.renderConfigsList();
+        UIController.selectConfig(ConfigManager.getActiveConfig().id);
+
+        // Export needed functions to window for HTML inline onclick
+        window.switchStep = UIController.switchStep;
+        window.goToStep = UIController.goToStep;
+        window.toggleInputMode = UIController.toggleInputMode;
+        window.loadAccountPreset = UIController.loadAccountPreset;
+        window.setSearchNichePreset = UIController.setSearchNichePreset;
+        window.handleStyleAction = UIController.handleStyleAction;
+        window.loadViralPreset = UIController.loadViralPreset;
+        window.analyzeViralSkeleton = UIController.analyzeViralSkeleton;
+        window.runFinalGeneration = UIController.runFinalGeneration;
+        window.copyFinalPost = UIController.copyFinalPost;
+        window.closeSettingsModal = UIController.closeSettingsModal;
+        window.createNewConfig = UIController.createNewConfig;
+        window.togglePasswordVisibility = UIController.togglePasswordVisibility;
+        window.deleteConfig = UIController.deleteConfig;
+        window.saveActiveConfig = UIController.saveActiveConfig;
+        window.hideToast = UIController.hideToast;
+        window.toggleViralMode = UIController.toggleViralMode;
+        window.selectTrendingTopic = UIController.selectTrendingTopic;
+        window.searchTrendingTopic = UIController.searchTrendingTopic;
+        window.importSearchedTopicToAnalyze = UIController.importSearchedTopicToAnalyze;
+        window.saveCurrentProfile = UIController.saveCurrentProfile;
+        window.loadSavedProfile = UIController.loadSavedProfile;
+        window.deleteSavedProfile = UIController.deleteSavedProfile;
+        window.sendRefinementPrompt = UIController.sendRefinementPrompt;
+        window.directGenerateFromTopic = UIController.directGenerateFromTopic;
+
+        // Auto sync local storage profiles to server
+        UIController.syncLocalStorageToServer();
+    },
+
+
+    initEventListeners: () => {
+        document.getElementById('btn-open-settings').addEventListener('click', () => {
+            document.getElementById('settings-modal').classList.remove('hidden');
+            ConfigManager.loadConfigs();
+            UIController.renderConfigsList();
+        });
+        document.getElementById('settings-provider').addEventListener('change', UIController.onProviderChange);
+    },
+
+    // --- Config UI ---
+    renderConfigsList: () => {
+        const container = document.getElementById('settings-configs-list');
+        if (!container) return;
+        container.innerHTML = '';
+        const configs = ConfigManager.getAllConfigs();
+        const activeId = ConfigManager.getActiveConfig().id;
+
+        configs.forEach(config => {
+            const item = document.createElement('div');
+            item.className = 'settings-config-item';
+            if (config.id === activeId) item.classList.add('active-config');
+
+            const isCurrentActive = config.id === activeId ? ' (活动)' : '';
+            item.innerHTML = `<h5>${UIController.escapeHtml(config.name)}${isCurrentActive}</h5><span>提供商: ${UIController.escapeHtml(config.provider)}</span>`;
+            item.onclick = () => UIController.selectConfig(config.id);
+            container.appendChild(item);
+        });
+    },
+
+    escapeHtml: (str) => {
+        if (!str) return '';
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    },
+
+    selectConfig: (id) => {
+        ConfigManager.setActiveConfig(id);
+        const config = ConfigManager.getActiveConfig();
+        if (!config) return;
+
+        const container = document.getElementById('settings-configs-list');
+        if (container) {
+            const childs = container.getElementsByClassName('settings-config-item');
+            Array.from(childs).forEach(c => c.classList.remove('active-config'));
+            const index = ConfigManager.getAllConfigs().findIndex(c => c.id === id);
+            if (childs[index]) childs[index].classList.add('active-config');
+        }
+
+        document.getElementById('settings-id').value = config.id;
+        document.getElementById('settings-name').value = config.name;
+        document.getElementById('settings-provider').value = config.provider;
+        document.getElementById('settings-key').value = config.apiKey;
+        document.getElementById('settings-url').value = config.baseUrl || '';
+        document.getElementById('settings-model').value = config.modelName || '';
+
+        const deleteBtn = document.getElementById('btn-delete-config');
+        if (config.id === 'mock-config') {
+            deleteBtn.disabled = true;
+            deleteBtn.style.opacity = '0.4';
+        } else {
+            deleteBtn.disabled = false;
+            deleteBtn.style.opacity = '1';
+        }
+        UIController.onProviderChange();
+    },
+
+    createNewConfig: () => {
+        document.querySelectorAll('.settings-config-item').forEach(c => c.classList.remove('active-config'));
+        document.getElementById('settings-id').value = '';
+        document.getElementById('settings-name').value = '未命名配置';
+        document.getElementById('settings-provider').value = 'gemini';
+        document.getElementById('settings-key').value = '';
+        document.getElementById('settings-url').value = '';
+        document.getElementById('settings-model').value = '';
+
+        const deleteBtn = document.getElementById('btn-delete-config');
+        deleteBtn.disabled = true;
+        deleteBtn.style.opacity = '0.4';
+        UIController.onProviderChange();
+    },
+
+    saveActiveConfig: () => {
+        const id = document.getElementById('settings-id').value;
+        const name = document.getElementById('settings-name').value.trim() || '未命名配置';
+        const provider = document.getElementById('settings-provider').value;
+        const apiKey = document.getElementById('settings-key').value.trim();
+        const baseUrl = document.getElementById('settings-url').value.trim();
+        const modelName = document.getElementById('settings-model').value.trim();
+
+        if (provider !== 'mock' && !apiKey) {
+            alert('配置此提供商时 API Key 不能为空！');
+            return;
+        }
+
+        const configObj = {
+            id: id || 'config-' + Date.now(),
+            name, provider, apiKey, baseUrl, modelName
+        };
+
+        ConfigManager.saveConfig(configObj);
+        alert('配置已成功保存并应用！');
+
+        UIController.updateProviderStatusText();
+        UIController.renderConfigsList();
+        UIController.selectConfig(configObj.id);
+    },
+
+    deleteConfig: () => {
+        const id = document.getElementById('settings-id').value;
+        if (ConfigManager.deleteConfig(id)) {
+            alert('配置已删除。');
+            UIController.updateProviderStatusText();
+            UIController.renderConfigsList();
+            UIController.selectConfig(ConfigManager.getActiveConfig().id);
+        } else {
+            alert('无法删除此配置！');
+        }
+    },
+
+    closeSettingsModal: () => {
+        document.getElementById('settings-modal').classList.add('hidden');
+    },
+
+    onProviderChange: () => {
+        const provider = document.getElementById('settings-provider').value;
+        const groupKey = document.getElementById('group-key');
+        const groupUrl = document.getElementById('group-url');
+        const groupModel = document.getElementById('group-model');
+        const keyLabel = document.getElementById('label-key');
+        const modelInput = document.getElementById('settings-model');
+
+        if (provider === 'mock') {
+            groupKey.classList.add('hidden');
+            groupUrl.classList.add('hidden');
+            groupModel.classList.add('hidden');
+        } else {
+            groupKey.classList.remove('hidden');
+            groupUrl.classList.remove('hidden');
+            groupModel.classList.remove('hidden');
+
+            const placeholders = {
+                'gemini': ['Gemini API Key', 'gemini-2.5-flash'],
+                'openai': ['OpenAI API Key', 'gpt-4o-mini'],
+                'anthropic': ['Anthropic API Key', 'claude-3-5-sonnet-latest'],
+                'deepseek': ['DeepSeek API Key', 'deepseek-chat'],
+                'custom': ['API Key', 'custom-model-name']
+            };
+            if (placeholders[provider]) {
+                keyLabel.innerText = placeholders[provider][0];
+                modelInput.placeholder = placeholders[provider][1];
+            }
+        }
+    },
+
+    togglePasswordVisibility: (id, btnEl) => {
+        const input = document.getElementById(id);
+        if (input.type === 'password') {
+            input.type = 'text';
+            btnEl.innerText = '👁️';
+        } else {
+            input.type = 'password';
+            btnEl.innerText = '🙈';
+        }
+    },
+
+    updateProviderStatusText: () => {
+        const txt = document.getElementById('current-provider-txt');
+        const active = ConfigManager.getActiveConfig();
+        if (active.provider === 'mock') {
+            txt.innerText = 'Local Simulator (无需 API Key)';
+        } else {
+            const provMap = { gemini: 'Google Gemini', openai: 'OpenAI (ChatGPT)', anthropic: 'Anthropic (Claude)', deepseek: 'DeepSeek', custom: 'Custom OpenAI' };
+            txt.innerText = `${active.name} [${provMap[active.provider]}] (${active.modelName || '默认模型'})`;
+        }
+    },
+
+    // --- Navigation ---
+    switchStep: (step) => {
+        if (document.getElementById(`nav-step${step}`).classList.contains('disabled')) return;
+        document.querySelectorAll('.step-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(`pane-step${step}`).classList.add('active');
+        document.getElementById(`nav-step${step}`).classList.add('active');
+        currentStep = step;
+    },
+
+    goToStep: (step) => {
+        document.getElementById(`nav-step${step}`).classList.remove('disabled');
+        UIController.switchStep(step);
+    },
+
+    // --- Presets ---
+    loadAccountPreset: (type) => {
+        selectedPresetAccount = type;
+        const data = PromptLibrary.getAccountPreset(type);
+        if (data) {
+            document.getElementById('acc-niche').value = data.niche;
+            document.getElementById('acc-posts').value = data.posts;
+        }
+    },
+
+    loadViralPreset: (type) => {
+        selectedPresetViral = type;
+        const data = PromptLibrary.getViralPreset(type);
+        if (data) {
+            document.getElementById('viral-title').value = data.title;
+            document.getElementById('viral-content').value = data.content;
+        }
+    },
+
+    // Removed loadStep3RecommendedTopics as Step 3 topics are now directly inherited from Step 2
+
+    syncStep3Summary: () => {
+        const profile = engine.accountStyleProfile;
+        const skeleton = engine.viralSkeleton;
+        document.getElementById('summary-persona').innerText = profile ? profile.persona : '未提取';
+
+        let skeletonText = '未提取';
+        if (viralMode === 'trending') {
+            skeletonText = '不套用骨架 (直接生成)';
+        } else if (skeleton) {
+            skeletonText = `解构自: ${selectedPresetViral || '自定义爆款'}`;
+        }
+        document.getElementById('summary-skeleton').innerText = skeletonText;
+        document.getElementById('summary-topic').innerText = document.getElementById('custom-topic').value || '未指定';
+    },
+
+    // --- Toast & Typewriter ---
+    showToast: (title, body) => {
+        document.getElementById('toast-title').innerText = title;
+        document.getElementById('toast-body').innerText = body;
+        document.getElementById('warning-toast').classList.remove('hidden');
+    },
+
+    hideToast: () => {
+        document.getElementById('warning-toast').classList.add('hidden');
+    },
+
+    typeText: (element, text, speed = 8, callback = null) => {
+        element.innerHTML = '';
+        let i = 0;
+        let formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/### (.*?)\n/g, '<h3>$1</h3>').replace(/## (.*?)\n/g, '<h2>$1</h2>');
+
+        const interval = setInterval(() => {
+            if (i < text.length) {
+                element.innerText = text.substring(0, i + 1);
+                i += 2;
+            } else {
+                clearInterval(interval);
+                element.innerHTML = formattedText;
+                if (callback) callback();
+            }
+        }, speed);
+    },
+
+    checkApiKeyConfig: () => {
+        const conf = ConfigManager.getActiveConfig();
+        if (conf.provider === 'mock') return true;
+        if (!conf.apiKey) {
+            UIController.showToast("需要 API Key", `您当前选择了 ${conf.provider} 模式。若要运行自定义分析，请配置对应的 API Key。`);
+            return false;
+        }
+        return true;
+    },
+
+    // --- Search & Logic UI bindings ---
+    toggleInputMode: (mode) => {
+        searchMode = mode;
+        const btnManual = document.getElementById('tab-mode-manual');
+        const btnSearch = document.getElementById('tab-mode-search');
+        const btnSaved = document.getElementById('tab-mode-saved');
+        const fieldsManual = document.getElementById('fields-mode-manual');
+        const fieldsSearch = document.getElementById('fields-mode-search');
+        const fieldsSaved = document.getElementById('fields-mode-saved');
+        const btnAnalyze = document.getElementById('btn-analyze-style');
+
+        document.getElementById('search-logs-box').classList.add('hidden');
+
+        // Reset active tab button classes
+        btnManual.classList.remove('active');
+        btnSearch.classList.remove('active');
+        if (btnSaved) btnSaved.classList.remove('active');
+
+        // Hide all fields
+        fieldsManual.classList.add('hidden');
+        fieldsSearch.classList.add('hidden');
+        if (fieldsSaved) fieldsSaved.classList.add('hidden');
+
+        if (mode === 'manual') {
+            btnManual.classList.add('active');
+            fieldsManual.classList.remove('hidden');
+            if (btnAnalyze) {
+                btnAnalyze.classList.remove('hidden');
+                const btnIcon = document.getElementById('btn-analyze-icon');
+                const btnText = document.getElementById('btn-analyze-text');
+                if (btnIcon) btnIcon.innerText = '✨';
+                if (btnText) btnText.innerText = '提取风格指纹';
+            }
+        } else if (mode === 'search') {
+            btnSearch.classList.add('active');
+            fieldsSearch.classList.remove('hidden');
+            if (btnAnalyze) {
+                btnAnalyze.classList.remove('hidden');
+                const btnIcon = document.getElementById('btn-analyze-icon');
+                const btnText = document.getElementById('btn-analyze-text');
+                if (btnIcon) btnIcon.innerText = '🔍';
+                if (btnText) btnText.innerText = '搜索并提取风格指纹';
+            }
+        } else if (mode === 'saved') {
+            if (btnSaved) btnSaved.classList.add('active');
+            if (fieldsSaved) fieldsSaved.classList.remove('hidden');
+            if (btnAnalyze) btnAnalyze.classList.add('hidden');
+            UIController.renderSavedProfilesList();
+        }
+    },
+
+    setSearchNichePreset: (name) => {
+        document.getElementById('acc-search-name').value = name;
+    },
+
+    handleStyleAction: async () => {
+        if (!UIController.checkApiKeyConfig()) return;
+        document.getElementById('style-empty').classList.add('hidden');
+        document.getElementById('style-loading').classList.remove('hidden');
+        document.getElementById('style-results').classList.add('hidden');
+
+        try {
+            if (ConfigManager.getActiveConfig().provider === 'mock') {
+                setTimeout(() => {
+                    const type = selectedPresetAccount || 'career';
+                    engine.setAccountStyleProfile(PromptLibrary.getAccountPreset(type).profile);
+                    UIController.displayStyleResults();
+                }, 1500);
+            } else {
+                if (searchMode === 'manual') {
+                    const niche = document.getElementById('acc-niche').value.trim();
+                    const posts = document.getElementById('acc-posts').value.trim();
+                    await engine.extractStyle(niche, posts);
+                } else {
+                    const name = document.getElementById('acc-search-name').value.trim();
+                    await engine.extractStyleFromSearch(name);
+                }
+                UIController.displayStyleResults();
+            }
+        } catch (e) {
+            alert(`提取失败: ${e.message}`);
+            document.getElementById('style-empty').classList.remove('hidden');
+            document.getElementById('style-loading').classList.add('hidden');
+        }
+    },
+
+    displayStyleResults: () => {
+        const profile = engine.accountStyleProfile;
+        document.getElementById('style-empty').classList.add('hidden');
+        document.getElementById('style-loading').classList.add('hidden');
+        document.getElementById('style-results').classList.remove('hidden');
+
+        document.getElementById('profile-positioning').innerText = profile.positioning || profile.account_positioning || '-';
+        document.getElementById('profile-persona').innerText = profile.persona || '-';
+        document.getElementById('profile-audience').innerText = profile.audience || '-';
+        document.getElementById('profile-content').innerText = profile.content || profile.content_goal || '-';
+        document.getElementById('profile-language').innerText = profile.language || '-';
+        document.getElementById('profile-visual').innerText = profile.visual || '-';
+        document.getElementById('profile-emotion').innerText = profile.emotion || '-';
+        document.getElementById('profile-interaction').innerText = profile.interaction || '-';
+        document.getElementById('profile-conversion').innerText = profile.conversion || '-';
+
+        // Render structure as tags
+        const structContainer = document.getElementById('profile-structure');
+        if (structContainer) {
+            structContainer.innerHTML = '';
+            const structData = profile.structure || profile.preferred_structure || [];
+            const list = Array.isArray(structData) ? structData : [structData];
+            list.forEach(s => {
+                const span = document.createElement('span');
+                span.className = 'tag';
+                span.innerText = s;
+                structContainer.appendChild(span);
+            });
+        }
+
+        // Update target niche display in Step 3
+        const targetNicheDisplay = document.getElementById('display-target-niche');
+        if (targetNicheDisplay) {
+            targetNicheDisplay.innerText = profile.positioning || profile.account_positioning || '-';
+        }
+
+        // Proactively load recommended topics for Step 2
+        UIController.loadRecommendedTopics();
+
+        UIController.syncStep3Summary();
+        
+        // Auto-save the style profile to local project
+        UIController.saveCurrentProfile(true);
+        
+        UIController.goToStep(2);
+    },
+
+    toggleViralMode: (mode) => {
+        viralMode = mode;
+        const btnManual = document.getElementById('tab-viral-manual');
+        const btnTrending = document.getElementById('tab-viral-trending');
+        const fieldsManual = document.getElementById('fields-viral-manual');
+        const fieldsTrending = document.getElementById('fields-viral-trending');
+
+        if (mode === 'manual') {
+            btnManual.classList.add('active');
+            btnTrending.classList.remove('active');
+            fieldsManual.classList.remove('hidden');
+            fieldsTrending.classList.add('hidden');
+        } else {
+            btnManual.classList.remove('active');
+            btnTrending.classList.add('active');
+            fieldsManual.classList.add('hidden');
+            fieldsTrending.classList.remove('hidden');
+            
+            // Reload topics to ensure they align with the latest extracted profile
+            UIController.loadRecommendedTopics();
+        }
+    },
+
+    loadRecommendedTopics: async () => {
+        const container = document.getElementById('viral-hot-topics-container');
+        if (!container) return;
+
+        const profile = engine.accountStyleProfile;
+        if (!profile) {
+            container.innerHTML = `
+                <div class="empty-state-mini">
+                    <p>请先在第一步中提取风格指纹以获得推荐</p>
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = '<div class="loading-state-mini" style="grid-column:1/-1;text-align:center;padding:20px;font-size:12px;color:var(--color-text-muted);"><div class="spinner" style="width:20px;height:20px;margin:0 auto 10px auto;"></div>正在生成账号关联的热点话题...</div>';
+
+        try {
+            let topics = [];
+            if (ConfigManager.getActiveConfig().provider === 'mock') {
+                // Get from PromptLibrary based on niche
+                const niche = document.getElementById('acc-niche').value || profile.positioning || profile.account_positioning || '';
+                topics = PromptLibrary.getMockRecommendedTopics(niche);
+            } else {
+                topics = await engine.getHotTopicsForAccount();
+            }
+
+            container.innerHTML = '';
+            topics.forEach((t, i) => {
+                const chip = document.createElement('div');
+                chip.className = 'topic-chip';
+                chip.innerHTML = `<span>🔥</span> <span class="topic-text">${UIController.escapeHtml(t)}</span>`;
+                chip.onclick = () => UIController.selectTrendingTopic(t, chip);
+                container.appendChild(chip);
+            });
+        } catch (e) {
+            container.innerHTML = `
+                <div class="empty-state-mini" style="color:var(--color-danger)">
+                    <p>加载推荐话题失败: ${e.message}</p>
+                </div>`;
+        }
+    },
+
+    selectTrendingTopic: async (topic, chipEl) => {
+        document.querySelectorAll('.trending-topics-grid .topic-chip').forEach(c => c.classList.remove('selected'));
+        if (chipEl) chipEl.classList.add('selected');
+
+        await UIController.fetchAndShowTopicDetail(topic);
+    },
+
+    searchTrendingTopic: async () => {
+        const input = document.getElementById('viral-topic-search-input');
+        const topic = input.value.trim();
+        if (!topic) {
+            alert('请输入要搜索的热点话题！');
+            return;
+        }
+        
+        // Remove selection from chips since we are searching manually
+        document.querySelectorAll('.trending-topics-grid .topic-chip').forEach(c => c.classList.remove('selected'));
+        await UIController.fetchAndShowTopicDetail(topic);
+    },
+
+    fetchAndShowTopicDetail: async (topic) => {
+        const detailBox = document.getElementById('searched-topic-detail');
+        detailBox.classList.remove('hidden');
+        
+        document.getElementById('detail-topic-title').innerText = topic;
+        document.getElementById('detail-topic-overview').innerText = '正在搜索并分析话题...';
+        document.getElementById('detail-topic-sample').innerText = '正在生成典型爆款样本...';
+        
+        try {
+            let details = null;
+            if (ConfigManager.getActiveConfig().provider === 'mock') {
+                // Simulate delay
+                await new Promise(resolve => setTimeout(resolve, 800));
+                details = PromptLibrary.getMockTopicDetail(topic);
+            } else {
+                details = await engine.searchTopicContent(topic);
+            }
+            
+            currentSearchedTopicDetail = details;
+            
+            document.getElementById('detail-topic-overview').innerText = details.overview || '';
+            document.getElementById('detail-topic-sample').innerText = details.sampleContent || '';
+        } catch (e) {
+            document.getElementById('detail-topic-overview').innerText = '搜索失败！';
+            document.getElementById('detail-topic-sample').innerText = e.message;
+        }
+    },
+
+    importSearchedTopicToAnalyze: () => {
+        if (!currentSearchedTopicDetail) {
+            alert('没有可导入的话题内容！');
+            return;
+        }
+        
+        const topicTitle = document.getElementById('detail-topic-title').innerText;
+        lastUsedTopic = topicTitle;
+        
+        // Populate Step 2 manual fields
+        document.getElementById('viral-title').value = currentSearchedTopicDetail.sampleTitle || topicTitle;
+        document.getElementById('viral-content').value = currentSearchedTopicDetail.sampleContent || '';
+        
+        // Switch back to manual tab to let user see it
+        UIController.toggleViralMode('manual');
+        
+        // Trigger deconstruction
+        UIController.analyzeViralSkeleton();
+    },
+
+    directGenerateFromTopic: () => {
+        if (!currentSearchedTopicDetail) {
+            alert('没有可选择的话题内容！');
+            return;
+        }
+
+        const topicTitle = document.getElementById('detail-topic-title').innerText;
+        lastUsedTopic = topicTitle;
+
+        // Clear the skeleton in the engine
+        engine.setViralSkeleton(null);
+        selectedPresetViral = '';
+
+        // Prefill custom-topic in Step 3
+        document.getElementById('custom-topic').value = topicTitle;
+        const displayEl = document.getElementById('display-custom-topic');
+        if (displayEl) displayEl.innerText = topicTitle;
+
+        // Set the mode flag to trending to skip skeleton check
+        viralMode = 'trending';
+
+        UIController.syncStep3Summary();
+        UIController.goToStep(3);
+
+        // Auto-run first generation to show a draft immediately
+        setTimeout(() => {
+            UIController.runFinalGeneration();
+        }, 300);
+    },
+
+
+    analyzeViralSkeleton: async () => {
+        if (!UIController.checkApiKeyConfig()) return;
+        document.getElementById('viral-empty').classList.add('hidden');
+        document.getElementById('viral-loading').classList.remove('hidden');
+        document.getElementById('viral-results').classList.add('hidden');
+
+        const title = document.getElementById('viral-title').value.trim();
+        const content = document.getElementById('viral-content').value.trim();
+
+        // Fallback to the title if lastUsedTopic is empty
+        if (!lastUsedTopic) {
+            lastUsedTopic = title;
+        }
+
+        try {
+            if (ConfigManager.getActiveConfig().provider === 'mock') {
+                setTimeout(() => {
+                    const type = selectedPresetViral || 'recipe';
+                    engine.setViralSkeleton(PromptLibrary.getViralPreset(type).skeleton);
+                    UIController.displayViralResults();
+                }, 1500);
+            } else {
+                await engine.decomposeViralSkeleton(title, content);
+                UIController.displayViralResults();
+            }
+        } catch (e) {
+            alert(`解构失败: ${e.message}`);
+            document.getElementById('viral-empty').classList.remove('hidden');
+            document.getElementById('viral-loading').classList.add('hidden');
+        }
+    },
+
+    displayViralResults: () => {
+        const skeleton = engine.viralSkeleton;
+        document.getElementById('viral-loading').classList.add('hidden');
+        document.getElementById('viral-results').classList.remove('hidden');
+
+        document.getElementById('sk-hook').innerText = skeleton.hook;
+        document.getElementById('sk-emotion').innerText = skeleton.emotion;
+        document.getElementById('sk-driver').innerText = skeleton.driver;
+
+        const list = document.getElementById('sk-structure');
+        list.innerHTML = '';
+        skeleton.structure.forEach(s => {
+            const li = document.createElement('li');
+            li.innerText = s; list.appendChild(li);
+        });
+
+        // Prefill custom-topic in Step 3
+        if (lastUsedTopic) {
+            document.getElementById('custom-topic').value = lastUsedTopic;
+            const displayEl = document.getElementById('display-custom-topic');
+            if (displayEl) displayEl.innerText = lastUsedTopic;
+        }
+
+        UIController.syncStep3Summary();
+        UIController.goToStep(3);
+        // Auto-run first generation to show a draft immediately
+        setTimeout(() => {
+            UIController.runFinalGeneration();
+        }, 300);
+    },
+
+    runFinalGeneration: async () => {
+        if (!engine.accountStyleProfile) { alert('请先在第一步完成提取！'); UIController.switchStep(1); return; }
+        if (viralMode === 'manual' && !engine.viralSkeleton) { alert('请先在第二步完成提取！'); UIController.switchStep(2); return; }
+        const topic = document.getElementById('custom-topic').value.trim();
+        if (!topic) { alert('请在第二步中指定话题或爆款！'); UIController.switchStep(2); return; }
+        if (!UIController.checkApiKeyConfig()) return;
+
+        // Reveal generation workspace
+        const workspace = document.getElementById('generation-workspace');
+        if (workspace) workspace.classList.remove('hidden');
+
+        const critiqueBox = document.getElementById('critique-box-wrapper');
+        const critiqueList = document.getElementById('critique-list');
+        const finalBox = document.getElementById('final-post-box');
+
+        critiqueBox.classList.add('hidden');
+        finalBox.innerHTML = `<div class="loading-state"><div class="spinner"></div><h4>AI 正在生成仿写初稿...</h4></div>`;
+        document.getElementById('btn-copy-final').disabled = true;
+
+        // Clear chat history and pre-fill welcome message
+        UIController.initRefinementChat();
+
+        if (ConfigManager.getActiveConfig().provider === 'mock') {
+            if (viralMode === 'trending') {
+                const detail = PromptLibrary.getMockTopicDetail(topic);
+                const finalBody = `${detail.sampleTitle}\n\n${detail.sampleContent}\n\n（本文部分行文结构经由 AI 辅助创作生成，仅作分享）`;
+                const mockCritiques = [
+                    "文章内容排版可以更清爽，建议合理添加分段与留白以提升微信阅读体验。",
+                    "建议在核心词句上加粗显示，并适当补充一些更符合您人设特色的语言修辞。",
+                    "读者互动引入可以更亲切自然，方便拉近与读者的距离。"
+                ];
+                
+                setTimeout(() => {
+                    critiqueBox.classList.remove('hidden');
+                    critiqueList.innerHTML = '';
+                    mockCritiques.forEach((c, i) => {
+                        setTimeout(() => {
+                            const li = document.createElement('li'); li.innerText = c; critiqueList.appendChild(li);
+                            setTimeout(() => li.classList.add('fixed'), 800);
+                        }, i * 600);
+                    });
+                    setTimeout(() => {
+                        UIController.typeText(finalBox, finalBody, 6, () => {
+                            window.polishedPost = finalBody;
+                            document.getElementById('btn-copy-final').disabled = false;
+                            UIController.addChatMessage('ai', '✨ 热门话题文章已成功生成！已完全匹配您的账号风格特征。如果需要微调细节，请在下方直接输入指令（如“字数减半”、“语气加点幽默”等）进行调整。');
+                        });
+                    }, mockCritiques.length * 700 + 500);
+                }, 1000);
+            } else {
+                const mockKey = `${selectedPresetViral || 'recipe'}_to_${selectedPresetAccount || 'career'}`;
+                const mockData = PromptLibrary.getTransferPreset(mockKey);
+                setTimeout(() => {
+                    critiqueBox.classList.remove('hidden');
+                    critiqueList.innerHTML = '';
+                    mockData.critiques.forEach((c, i) => {
+                        setTimeout(() => {
+                            const li = document.createElement('li'); li.innerText = c.text; critiqueList.appendChild(li);
+                            setTimeout(() => li.classList.add('fixed'), 800);
+                        }, i * 600);
+                    });
+                    setTimeout(() => {
+                        UIController.typeText(finalBox, mockData.final, 6, () => {
+                            window.polishedPost = mockData.final;
+                            document.getElementById('btn-copy-final').disabled = false;
+                            UIController.addChatMessage('ai', '✨ 初版成品已成功生成！您可以阅读左侧的最终优化版。如果需要调整细节，请在下方直接输入指令（如“字数减半”、“语气多些吐槽风格”等）让我帮您修改。');
+                        });
+                    }, mockData.critiques.length * 700 + 500);
+                }, 1000);
+            }
+        } else {
+            try {
+                const insights = document.getElementById('custom-insights') ? document.getElementById('custom-insights').value.trim() : '';
+                
+                // Stage 1: Generate initial draft
+                const draft = await engine.generateInitialDraft(topic, document.getElementById('override-tone').value, insights);
+                
+                // Stage 2: Self critique
+                finalBox.innerHTML = `<div class="loading-state"><div class="spinner"></div><h4>正在运行 Agent 闭环自检反思...</h4></div>`;
+                critiqueBox.classList.remove('hidden');
+                critiqueList.innerHTML = '<li>Agent 正在以十维度特征与爆款骨架自检自纠中...</li>';
+                const critiques = await engine.runSelfCritique(draft);
+
+                critiqueList.innerHTML = '';
+                critiques.forEach(c => {
+                    const li = document.createElement('li'); li.innerText = c; critiqueList.appendChild(li);
+                });
+
+                // Stage 3: Polishing
+                finalBox.innerHTML = `<div class="loading-state"><div class="spinner"></div><h4>正在结合反思意见进行成品润色...</h4></div>`;
+                const final = await engine.polishDraft(draft, critiques, topic);
+
+                document.querySelectorAll('#critique-list li').forEach(li => li.classList.add('fixed'));
+                UIController.typeText(finalBox, final, 6, () => {
+                    window.polishedPost = final;
+                    document.getElementById('btn-copy-final').disabled = false;
+                    const welcomeMsg = viralMode === 'trending'
+                        ? '✨ 热门话题文章已成功生成！已融合您的风格指纹并完成了 Agent 自检反思优化。您可以直接复制左侧内容，或者在下方输入指令进行微调。'
+                        : '✨ 初版成品已成功生成！已融合您的风格指纹与爆款骨架，并完成了 Agent 自检反思优化。您可以直接复制左侧内容，或者在下方输入指令进行微调。';
+                    UIController.addChatMessage('ai', welcomeMsg);
+                });
+            } catch (e) {
+                finalBox.innerHTML = `<div class="empty-state">❌<h4>生成出错</h4><p>${e.message}</p></div>`;
+            }
+        }
+    },
+
+    initRefinementChat: () => {
+        const history = document.getElementById('refinement-chat-history');
+        if (!history) return;
+        history.innerHTML = '';
+        UIController.addChatMessage('system', '智能微调系统已启动。您可以与 AI 助理交互以精修生成的推文。');
+    },
+
+    addChatMessage: (sender, message) => {
+        const history = document.getElementById('refinement-chat-history');
+        if (!history) return;
+
+        // Remove any loading bubbles first
+        const oldLoader = history.querySelector('.loading-bubble');
+        if (oldLoader) oldLoader.remove();
+
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble ${sender}`;
+        
+        const timeStr = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        
+        if (sender === 'system') {
+            bubble.innerHTML = `<span>⚙️ ${UIController.escapeHtml(message)}</span>`;
+        } else {
+            const formatted = UIController.escapeHtml(message).replace(/\n/g, '<br>');
+            bubble.innerHTML = `<div>${formatted}</div><span class="time">${timeStr}</span>`;
+        }
+
+        history.appendChild(bubble);
+        history.scrollTop = history.scrollHeight;
+    },
+
+    showChatLoading: () => {
+        const history = document.getElementById('refinement-chat-history');
+        if (!history) return;
+        
+        // Remove any existing loaders
+        const oldLoader = history.querySelector('.loading-bubble');
+        if (oldLoader) oldLoader.remove();
+
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble ai loading-bubble';
+        bubble.innerHTML = `<div class="chat-spinner"></div><span>AI 正在调整内容...</span>`;
+        history.appendChild(bubble);
+        history.scrollTop = history.scrollHeight;
+    },
+
+    sendRefinementPrompt: async () => {
+        if (!UIController.checkApiKeyConfig()) return;
+        const inputEl = document.getElementById('refinement-input');
+        if (!inputEl) return;
+
+        const prompt = inputEl.value.trim();
+        if (!prompt) return;
+
+        // Display user message
+        UIController.addChatMessage('user', prompt);
+        inputEl.value = '';
+
+        // Show chat loading bubble
+        UIController.showChatLoading();
+
+        const currentDraft = window.polishedPost || '';
+        const topic = document.getElementById('custom-topic').value.trim() || '未指定话题';
+        const finalBox = document.getElementById('final-post-box');
+
+        if (ConfigManager.getActiveConfig().provider === 'mock') {
+            setTimeout(() => {
+                const mockRefinementResponses = [
+                    "已经帮您微调了！我增加了更多语气助词和Emoji表情符号点缀，使排版阅读体验更生动活泼。",
+                    "好的，已按照您的要求缩短了篇幅，精简了背景叙述，直接切入核心干货步骤，字数控制在原版的一半左右。",
+                    "已微调！我强化了文中的金句高亮，并让开头的问题引入更具悬念和情感张力，更契合您的风格定位。"
+                ];
+                const selectedResp = mockRefinementResponses[Math.floor(Math.random() * mockRefinementResponses.length)];
+                
+                // Update final post draft
+                const simulatedNewDraft = `${currentDraft}\n\n[已微调：${prompt}]\n- 这是基于微调指令所做出的内容调整。`;
+                window.polishedPost = simulatedNewDraft;
+                
+                // Type refined text
+                UIController.typeText(finalBox, simulatedNewDraft, 6, () => {
+                    UIController.addChatMessage('ai', `✅ 微调已完成！${selectedResp}`);
+                });
+            }, 1200);
+        } else {
+            try {
+                const refinedDraft = await engine.refineDraft(currentDraft, prompt, topic);
+                window.polishedPost = refinedDraft;
+                
+                // Type refined text
+                UIController.typeText(finalBox, refinedDraft, 6, () => {
+                    UIController.addChatMessage('ai', '✅ 内容已根据您的指令微调更新！您可以在左侧查看最新成品并复制。');
+                });
+            } catch (e) {
+                // Remove loading bubble
+                const history = document.getElementById('refinement-chat-history');
+                const oldLoader = history ? history.querySelector('.loading-bubble') : null;
+                if (oldLoader) oldLoader.remove();
+                
+                UIController.addChatMessage('ai', `❌ 微调失败了：${e.message}`);
+            }
+        }
+    },
+
+    saveCurrentProfile: async (isAuto = false) => {
+        const profile = engine.accountStyleProfile;
+        if (!profile) {
+            if (!isAuto) alert('没有检测到已生成的风格画像！');
+            return;
+        }
+
+        if (profile.alreadySavedOnServer) {
+            if (!isAuto) {
+                alert(`分析报告已保存到项目 style_extraction 目录下：\n${profile.filename}.json`);
+            }
+            UIController.renderSavedProfilesList();
+            return;
+        }
+
+        const dateStr = new Date().toISOString().split('T')[0];
+        let accountName = '';
+        let platformName = '';
+
+        if (searchMode === 'search') {
+            accountName = document.getElementById('acc-search-name').value.trim();
+            const platformVal = document.getElementById('acc-platform').value;
+            if (platformVal === 'wechat') platformName = '微信公众号';
+            else if (platformVal === 'xiaohongshu') platformName = '小红书';
+            else if (platformVal === 'zhihu') platformName = '知乎';
+            else platformName = platformVal;
+        } else {
+            accountName = document.getElementById('acc-niche').value.trim() || profile.positioning || profile.account_positioning || '未命名';
+            platformName = '手动导入';
+        }
+
+        const name = `${accountName}-${platformName}-${dateStr}`;
+
+        const profileObj = {
+            id: profile.id || 'profile-' + Date.now(),
+            name: name,
+            niche: document.getElementById('acc-niche').value.trim() || profile.positioning || profile.account_positioning || '',
+            posts: document.getElementById('acc-posts').value.trim(),
+            searchName: document.getElementById('acc-search-name').value.trim(),
+            profile: profile
+        };
+
+        try {
+            const saved = await ProfileManager.saveProfile(profileObj);
+            profile.id = saved.id;
+            profile.filename = saved.filename;
+            profile.alreadySavedOnServer = true;
+            
+            if (!isAuto) {
+                alert(`分析报告已保存到项目 style_extraction 目录下：\n${saved.filename}.json`);
+            }
+            UIController.renderSavedProfilesList();
+        } catch (e) {
+            console.error('Failed to save profile:', e);
+            if (!isAuto) alert(`保存失败: ${e.message}`);
+        }
+    },
+
+    loadSavedProfile: async (id) => {
+        try {
+            const profileObj = await ProfileManager.getProfileById(id);
+            if (!profileObj) {
+                alert('未找到该报告！');
+                return;
+            }
+
+            if (profileObj.posts) {
+                document.getElementById('acc-posts').value = profileObj.posts;
+                document.getElementById('acc-niche').value = profileObj.niche;
+                UIController.toggleInputMode('manual');
+            } else if (profileObj.searchName) {
+                document.getElementById('acc-search-name').value = profileObj.searchName;
+                document.getElementById('acc-platform').value = 'wechat';
+                UIController.toggleInputMode('search');
+            }
+
+            // Tag already saved status to prevent auto-save loop
+            profileObj.profile.alreadySavedOnServer = true;
+            profileObj.profile.id = profileObj.id;
+            profileObj.profile.name = profileObj.name;
+            profileObj.profile.filename = profileObj.filename;
+
+            engine.setAccountStyleProfile(profileObj.profile);
+            UIController.displayStyleResults();
+            alert(`已载入报告: ${profileObj.name}`);
+        } catch (e) {
+            console.error('Failed to load profile:', e);
+            alert(`载入失败: ${e.message}`);
+        }
+    },
+
+    deleteSavedProfile: async (id, event) => {
+        if (event) {
+            event.stopPropagation();
+        }
+        
+        const profileObj = await ProfileManager.getProfileById(id);
+        if (!profileObj) return;
+
+        if (!confirm(`确认要删除报告 "${profileObj.name}" 吗？此操作将同时从本地磁盘中删除。`)) {
+            return;
+        }
+
+        try {
+            await ProfileManager.deleteProfile(id);
+            alert('报告已成功删除。');
+            UIController.renderSavedProfilesList();
+        } catch (e) {
+            console.error('Failed to delete profile:', e);
+            alert(`删除失败: ${e.message}`);
+        }
+    },
+
+    renderSavedProfilesList: async () => {
+        const container = document.getElementById('saved-profiles-list');
+        if (!container) return;
+
+        container.innerHTML = '<div class="loading-state-mini" style="text-align:center;padding:20px;font-size:12px;color:var(--color-text-muted);"><div class="spinner" style="width:20px;height:20px;margin:0 auto 10px auto;"></div>正在读取报告列表...</div>';
+
+        try {
+            const list = await ProfileManager.getAllProfiles();
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>暂无保存的分析报告</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            list.forEach(p => {
+                const item = document.createElement('div');
+                item.className = 'saved-profile-item';
+                item.onclick = () => UIController.loadSavedProfile(p.id);
+
+                const dateStr = p.updatedAt ? new Date(p.updatedAt).toLocaleString('zh-CN', { hour12: false }) : '未知时间';
+
+                item.innerHTML = `
+                    <div class="saved-profile-info">
+                        <h5>${UIController.escapeHtml(p.name)}</h5>
+                        <span>定位: ${UIController.escapeHtml(p.niche || '未指定')} | 保存时间: ${dateStr}</span>
+                    </div>
+                    <div class="saved-profile-actions">
+                        <button type="button" class="btn-delete-profile" title="删除报告" onclick="deleteSavedProfile('${p.id}', event)">
+                            🗑️
+                        </button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        } catch (e) {
+            console.error('Failed to list profiles:', e);
+            container.innerHTML = `
+                <div class="empty-state" style="color:var(--color-danger)">
+                    <p>读取报告失败: ${e.message}</p>
+                </div>`;
+        }
+    },
+
+    syncLocalStorageToServer: async () => {
+        const savedList = localStorage.getItem('xtrans_saved_profiles_list');
+        if (!savedList) return;
+
+        try {
+            const localProfiles = JSON.parse(savedList);
+            if (!Array.isArray(localProfiles) || localProfiles.length === 0) return;
+
+            const serverProfiles = await ProfileManager.getAllProfiles();
+            const serverIds = new Set(serverProfiles.map(p => p.id));
+
+            for (const profile of localProfiles) {
+                if (!serverIds.has(profile.id)) {
+                    console.log(`Syncing profile "${profile.name}" to server...`);
+                    try {
+                        await fetch('/api/save-profile', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(profile)
+                        });
+                    } catch (err) {
+                        console.warn(`Failed to sync profile ${profile.id} to server`, err);
+                    }
+                }
+            }
+        } catch (e) {
+            console.warn('LocalStorage sync to server failed', e);
+        }
+    },
+
+    copyFinalPost: () => {
+        if (!window.polishedPost) return;
+        navigator.clipboard.writeText(window.polishedPost).then(() => alert('已复制！')).catch(e => console.error(e));
+    }
+};
