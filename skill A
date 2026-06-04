@@ -1,0 +1,465 @@
+import os
+import re
+import json
+import glob
+import sqlite3
+import subprocess
+import time
+from openai import OpenAI
+
+# === [配置项] ===
+# 保留你原来确认过的 DeepSeek API 配置；同时允许用环境变量覆盖，方便以后更安全地切换。
+API_KEY = os.getenv("DEEPSEEK_API_KEY", "sk-yourapi").strip()
+BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip()
+MODEL_NAME = os.getenv("DEEPSEEK_MODEL", "deepseek-chat").strip()
+
+MEDIACRAWLER_DIR = r"C:\Users\wangzhe\Desktop\钉子\MediaCrawler-main\MediaCrawler-main"
+TRENDRADAR_DIR = r"C:\Users\wangzhe\Desktop\钉子\MyTrendRadar-master\MyTrendRadar-master"
+PIPELINE_VERSION = "2026-06-03-mplbackend-trendradar-realtime"
+
+# 当外部爬取失败时使用的兜底文本。正式使用时，建议改成用户手动粘贴的爆款原文。
+CRAWLER_FALLBACK_TEXT = """
+别再乱转码了！真正拉开差距的不是你收藏了多少教程，而是你有没有把一个项目从0做到1。
+很多人一边焦虑行业变化，一边只停留在收藏资料、刷经验帖、问别人要不要转行。
+但面试官真正看的，是你能不能讲清楚一个具体项目：你解决了什么问题，用了什么工具，遇到什么坑，最后怎么优化。
+如果你是微电子/半导体方向，别只说自己想转大模型，先把脚本自动化、验证流程、数据分析这些能贴近岗位的能力做成作品。
+收藏这篇，今天就选一个小项目开工。
+""".strip()
+
+
+# === [核心模块定义] ===
+class CrossDomainAgent:
+    """跨领域迁移 Agent：保留 MediaCrawler / TrendRadar 数据链路，并增强 Skill A 的输入整理和骨架拆解。"""
+
+    def __init__(self, api_key=API_KEY, base_url=BASE_URL, model=MODEL_NAME):
+        self.llm_client = OpenAI(api_key=api_key, base_url=base_url)
+        self.model = model
+
+    # -----------------------------
+    # 通用 LLM 调用
+    # -----------------------------
+    def _extract_json(self, text):
+        text = text.strip()
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE | re.MULTILINE).strip()
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            match = re.search(r"\{.*\}", text, flags=re.DOTALL)
+            if match:
+                return json.loads(match.group(0))
+            raise
+
+    def _call_llm_json(self, prompt, system_prompt=None):
+        system_prompt = system_prompt or (
+            "你是一个严谨的 JSON 输出机器。只输出合法 JSON，不要输出 Markdown，"
+            "不要解释，不要在 JSON 前后添加任何文字。"
+        )
+        try:
+            response = self.llm_client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+                response_format={"type": "json_object"},
+            )
+            return self._extract_json(response.choices[0].message.content)
+        except Exception as e:
+            print(f"大模型 JSON 调用报错: {e}")
+            return {"error": str(e)}
+
+    def _call_llm_text(self, prompt, system_prompt=None):
+        system_prompt = system_prompt or "你是一位懂小红书、短视频脚本和跨领域内容迁移的新媒体写作专家。"
+        try:
+            response = self.llm_client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+            )
+            return response.choices[0].message.content.strip()
+        except Exception as e:
+            return f"大模型文本调用报错: {e}"
+
+    # -----------------------------
+    # 任务 A：输入接收与整理
+    # -----------------------------
+    def clean_text(self, raw_text):
+        """清理复制痕迹和明显噪声，但保留中文语义、段落结构和必要标点。"""
+        if not raw_text:
+            return ""
+        text = str(raw_text)
+        text = re.sub(r"https?://\S+|www\.\S+", "", text)
+        text = re.sub(r"小红书号[:：]?\s*\S+", "", text)
+        text = re.sub(r"复制链接|展开全文|收起|来自小红书|笔记灵感", "", text)
+        text = re.sub(r"[#@][\w\u4e00-\u9fff_-]+", "", text)
+        text = re.sub(r"[\U0001F300-\U0001FAFF\U00002700-\U000027BF]+", "", text)
+        text = re.sub(r"[ \t]+", " ", text)
+        text = re.sub(r"\n{3,}", "\n\n", text)
+        return text.strip()
+
+    def fetch_viral_source(self, post_url=None, manual_viral_text=""):
+        """
+        优先使用 MediaCrawler 拉取外部爆款。
+        如果爬虫失败或没有传链接，则使用用户手动粘贴的爆款原文作为兜底。
+        """
+        manual_viral_text = self.clean_text(manual_viral_text)
+        if not post_url:
+            print("\n[任务 A] 未提供爆款链接，使用用户手动粘贴的爆款原文。")
+            return manual_viral_text or CRAWLER_FALLBACK_TEXT
+
+        print(f"\n[任务 A] 正在由 MediaCrawler 拉取外界优质爆款: {post_url}")
+        try:
+            config_path = os.path.join(MEDIACRAWLER_DIR, "config", "xhs_config.py")
+            with open(config_path, "r", encoding="utf-8") as f:
+                config_text = f.read()
+
+            new_line = f'XHS_SPECIFIED_NOTE_URL_LIST = ["{post_url}"]'
+            if re.search(r"XHS_SPECIFIED_NOTE_URL_LIST\s*=\s*\[.*?\]", config_text, flags=re.DOTALL):
+                config_text = re.sub(
+                    r"XHS_SPECIFIED_NOTE_URL_LIST\s*=\s*\[.*?\]",
+                    new_line,
+                    config_text,
+                    flags=re.DOTALL,
+                )
+            else:
+                config_text += "\n" + new_line + "\n"
+
+            with open(config_path, "w", encoding="utf-8") as f:
+                f.write(config_text)
+
+            json_dir = os.path.join(MEDIACRAWLER_DIR, "data", "xhs", "json")
+            before_files = set(glob.glob(os.path.join(json_dir, "*_contents_*.json")))
+            start_ts = time.time()
+
+            crawler_env = os.environ.copy()
+            crawler_env["MPLBACKEND"] = "Agg"
+            crawler_env["PYTHONIOENCODING"] = "utf-8"
+
+            try:
+                result = subprocess.run(
+                    ["uv", "run", "main.py", "--platform", "xhs", "--lt", "qrcode", "--type", "detail"],
+                    cwd=MEDIACRAWLER_DIR,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="ignore",
+                    env=crawler_env,
+                    timeout=180,
+                )
+                if result.returncode != 0:
+                    print(f"  MediaCrawler 返回非 0 状态，将只尝试读取本次新结果。错误片段: {result.stderr[-300:]}")
+            except subprocess.TimeoutExpired as e:
+                print("  MediaCrawler 超时，将只尝试读取超时前已经写出的本次新结果。")
+                result = e
+
+            all_files = sorted(glob.glob(os.path.join(json_dir, "*_contents_*.json")), key=os.path.getmtime)
+            files = [
+                f for f in all_files
+                if f not in before_files or os.path.getmtime(f) >= start_ts - 1
+            ]
+            if not files:
+                raise FileNotFoundError(
+                    f"本次 MediaCrawler 没有在 {json_dir} 生成新的 *_contents_*.json，"
+                    "不会读取旧文件，避免误用过期爆款。"
+                )
+
+            with open(files[-1], "r", encoding="utf-8") as f:
+                data = json.load(f)
+            note = data[0] if isinstance(data, list) and data else data
+
+            title = note.get("title", "") or note.get("note_title", "") or note.get("作品标题", "")
+            desc = note.get("desc", "") or note.get("content", "") or note.get("作品描述", "")
+            viral_text = self.clean_text(f"【源爆款标题】{title}\n【源爆款正文】{desc}")
+            if not viral_text or viral_text in ["【源爆款标题】\n【源爆款正文】", "【源爆款标题】【源爆款正文】"]:
+                raise ValueError("MediaCrawler 输出存在，但标题/正文为空")
+
+            print("  MediaCrawler 爆款原文读取成功。")
+            return viral_text
+        except Exception as e:
+            print(f"  MediaCrawler 失败: {e}")
+            print("  将使用手动粘贴文本或兜底样例继续跑 Skill A。")
+            return manual_viral_text or CRAWLER_FALLBACK_TEXT
+
+    def update_latest_trends(self):
+        """可选触发 TrendRadar 更新。若环境不完整，不阻塞主流程。"""
+        print("\n[任务 A] 正在触发 TrendRadar 更新热点弹药库...")
+        try:
+            trendradar_env = os.environ.copy()
+            trendradar_env["PYTHONIOENCODING"] = "utf-8"
+            trendradar_env["MPLBACKEND"] = "Agg"
+            result = subprocess.run(
+                ["uv", "run", "python", "-m", "trendradar"],
+                cwd=TRENDRADAR_DIR,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="ignore",
+                env=trendradar_env,
+                timeout=240,
+            )
+            if result.returncode == 0:
+                print("  TrendRadar 更新完成。")
+            else:
+                print(f"  TrendRadar 更新可能失败，将读取已有数据库。错误片段: {result.stderr[-300:]}")
+        except Exception as e:
+            print(f"  无法启动 TrendRadar，将读取已有数据库: {e}")
+
+    def fetch_trends(self, manual_trends="", run_trendradar=False):
+        """
+        优先读取 TrendRadar 本地数据库。
+        manual_trends 用作临时兜底，避免数据库不存在时整个流程停住。
+        """
+        manual_trends = self.clean_text(manual_trends)
+        if run_trendradar:
+            self.update_latest_trends()
+
+        print("[任务 A] 正在融合 TrendRadar 的今日热点弹药...")
+        try:
+            candidates = []
+            candidates.extend(glob.glob(os.path.join(TRENDRADAR_DIR, "output", "news", "*.db")))
+            candidates.extend(glob.glob(os.path.join(TRENDRADAR_DIR, "output", "sqlite", "*.db")))
+            db_files = sorted(set(candidates), key=os.path.getmtime)
+            if not db_files:
+                return manual_trends or "今日暂无可用热点数据库。"
+
+            latest_db = db_files[-1]
+            conn = sqlite3.connect(latest_db)
+            cursor = conn.cursor()
+
+            table_names = [row[0] for row in cursor.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+            trends = []
+            if "news_items" in table_names:
+                cursor.execute("SELECT title FROM news_items LIMIT 10")
+                trends = [row[0] for row in cursor.fetchall()]
+            elif "news" in table_names:
+                cursor.execute("SELECT title FROM news LIMIT 10")
+                trends = [row[0] for row in cursor.fetchall()]
+            conn.close()
+
+            if not trends:
+                return manual_trends or "TrendRadar 数据库存在，但未读取到热点标题。"
+
+            print(f"  TrendRadar 热点读取成功: {os.path.basename(latest_db)}")
+            return "\n".join([f"- {title}" for title in trends])
+        except Exception as e:
+            print(f"  TrendRadar 读取失败: {e}")
+            return manual_trends or f"暂未读取到热点数据: {e}"
+
+    def normalize_inputs(self, viral_text, target_domain, user_history="", desired_tone="", trends=""):
+        return {
+            "viral_text_clean": self.clean_text(viral_text),
+            "target_domain": self.clean_text(target_domain),
+            "user_history_clean": self.clean_text(user_history),
+            "desired_tone": self.clean_text(desired_tone),
+            "trends": self.clean_text(trends),
+        }
+
+    # -----------------------------
+    # 任务 B：账号与人设分析
+    # -----------------------------
+    def extract_user_persona(self, target_domain, user_history="", desired_tone=""):
+        if not user_history:
+            return {
+                "domain": target_domain,
+                "positioning": f"{target_domain}领域的内容创作者",
+                "audience_pain_points": ["缺少明确判断", "担心走错方向", "想要可执行建议"],
+                "tone": desired_tone or "清晰、真诚、有经验感",
+                "content_boundaries": ["不空喊口号", "不生硬蹭热点", "尽量给具体场景和行动建议"],
+            }
+
+        prompt = f"""
+请分析下面这批账号历史内容，提炼这个博主的人设资料。
+
+【目标赛道】
+{target_domain}
+
+【用户希望的语气】
+{desired_tone or "未指定，请从历史内容中判断"}
+
+【历史内容】
+{user_history}
+
+输出 JSON，字段必须包含：
+{{
+  "domain": "赛道定位",
+  "positioning": "一句话人设",
+  "audience_pain_points": ["受众痛点1", "受众痛点2", "受众痛点3"],
+  "tone": "说话语气",
+  "content_boundaries": ["这个账号不应该写什么", "表达上要避开什么"]
+}}
+"""
+        return self._call_llm_json(prompt)
+
+    # -----------------------------
+    # 任务 C：仿写帖子风格总结 / 爆款骨架拆解
+    # -----------------------------
+    def extract_viral_skeleton(self, viral_text):
+        prompt = f"""
+你是“爆款解剖师”。请对下面这篇爆款文案做“剥肉留骨”：
+不要复述它讲了什么具体行业内容，而要提炼它为什么容易传播。
+
+【爆款原文】
+{viral_text}
+
+请输出 JSON，字段必须包含：
+{{
+  "one_sentence_summary": "这篇原文表面上在讲什么",
+  "hook": "开头钩子：它如何在前3秒抓住读者",
+  "core_conflict": "核心冲突/焦虑/欲望是什么",
+  "emotional_arc": ["情绪步骤1", "情绪步骤2", "情绪步骤3", "情绪步骤4"],
+  "body_structure": ["正文结构步骤1", "正文结构步骤2", "正文结构步骤3"],
+  "viral_devices": ["使用了哪些爆款技巧，如反差、制造紧迫感、数字清单、身份代入等"],
+  "reusable_formula": "把这篇文章抽象成一个可填空的爆款公式",
+  "call_to_action": "结尾如何引导收藏/评论/行动",
+  "imitation_constraints": ["迁移到其他赛道时必须保留什么", "哪些具体内容不能照搬"]
+}}
+"""
+        return self._call_llm_json(prompt)
+
+    # -----------------------------
+    # 任务 D：跨领域方向拓展
+    # -----------------------------
+    def brainstorm_topics(self, persona, skeleton, trends=""):
+        prompt = f"""
+你是“跨领域选题策划总监”。现在要把一个爆款文案的传播骨架，迁移到目标账号的赛道里。
+
+【目标账号人设】
+{json.dumps(persona, ensure_ascii=False, indent=2)}
+
+【可复用爆款骨架】
+{json.dumps(skeleton, ensure_ascii=False, indent=2)}
+
+【TrendRadar 今日热点弹药】
+{trends or "没有可用热点。若无合适热点，不要硬蹭，优先保证选题自然。"}
+
+请先不要写全文，只策划 3 个方向。每个方向都必须做到：
+1. 保留原爆款的底层结构和情绪节奏。
+2. 换成目标赛道里的真实问题、真实场景、真实痛点。
+3. 如果热点适合，就自然结合；如果热点不适合，明确说明不硬蹭。
+4. 看起来像原创选题，而不是洗稿。
+
+输出 JSON，字段必须包含：
+{{
+  "topic_options": [
+    {{
+      "title_idea": "拟定标题",
+      "target_reader": "这条打中谁",
+      "migration_logic": "如何把原骨架迁移过来",
+      "used_trend": "使用了哪条热点；如果没用，写'未使用，不硬蹭'",
+      "content_angle": "正文应该怎么展开",
+      "risk_note": "写作时要避开什么雷"
+    }}
+  ]
+}}
+"""
+        data = self._call_llm_json(prompt)
+        data["topic_options"] = data.get("topic_options", [])[:3]
+        return data
+
+    # -----------------------------
+    # 可选：生成完整文案，作为 Skill B 前置演示
+    # -----------------------------
+    def write_final_post(self, persona, skeleton, chosen_topic):
+        prompt = f"""
+请基于下面资料写一篇新的小红书风格文案。
+
+【账号人设】
+{json.dumps(persona, ensure_ascii=False, indent=2)}
+
+【爆款骨架】
+{json.dumps(skeleton, ensure_ascii=False, indent=2)}
+
+【选定方向】
+{json.dumps(chosen_topic, ensure_ascii=False, indent=2)}
+
+要求：
+1. 只迁移结构和情绪节奏，不照搬原文表达。
+2. 内容必须服务于目标赛道和目标读者。
+3. 输出标题、正文、话题标签。
+"""
+        return self._call_llm_text(prompt)
+
+    def run_full_pipeline(
+        self,
+        viral_url=None,
+        user_history="",
+        target_domain="微电子/半导体职业发展",
+        desired_tone="真诚、扎心、过来人视角，少一点空话，多一点具体建议",
+        manual_viral_text="",
+        manual_trends="",
+        run_trendradar=True,
+        generate_final=True,
+    ):
+        print("\n" + "=" * 60)
+        print("Skill A：跨领域迁移 Agent 输入处理与前置梳理启动")
+        print(f"Pipeline version: {PIPELINE_VERSION}")
+        print("=" * 60)
+
+        viral_text = self.fetch_viral_source(post_url=viral_url, manual_viral_text=manual_viral_text)
+        trends = self.fetch_trends(manual_trends=manual_trends, run_trendradar=run_trendradar)
+        inputs = self.normalize_inputs(viral_text, target_domain, user_history, desired_tone, trends)
+        print("任务 A 完成：输入已清洗并标准化。")
+
+        persona = self.extract_user_persona(
+            target_domain=inputs["target_domain"],
+            user_history=inputs["user_history_clean"],
+            desired_tone=inputs["desired_tone"],
+        )
+        print("任务 B 完成：账号人设已提炼。")
+
+        skeleton = self.extract_viral_skeleton(inputs["viral_text_clean"])
+        print("任务 C 完成：爆款传播骨架已拆解。")
+
+        topics_data = self.brainstorm_topics(persona, skeleton, inputs["trends"])
+        print("任务 D 完成：已生成 3 个跨领域迁移方向。")
+
+        package = {
+            "clean_inputs": inputs,
+            "persona": persona,
+            "viral_skeleton": skeleton,
+            "topic_options": topics_data.get("topic_options", []),
+        }
+
+        print("\n========== Skill A 输出资料包 ==========")
+        print(json.dumps(package, ensure_ascii=False, indent=2))
+
+        if generate_final and package["topic_options"]:
+            final_post = self.write_final_post(persona, skeleton, package["topic_options"][0])
+            print("\n========== Skill B 预览：基于方案 1 的完整新文案 ==========")
+            print(final_post)
+
+        return package
+
+
+# === [测试入口] ===
+if __name__ == "__main__":
+    agent = CrossDomainAgent(api_key=API_KEY, base_url=BASE_URL)
+
+    # 1. 爆款链接：优先用 MediaCrawler 拉取。
+    test_viral_url = "https://www.xiaohongshu.com/explore/6405e439000000001101389d?xsec_token=ABC0R_OlSRW731j85l8yD206UivI4BW63s-kqxn03BTvY=&xsec_source=pc_feed"
+
+    # 2. 手动兜底：如果链接失效、登录态失效、二维码未扫，流程仍然可以继续。
+    manual_viral_text = """
+    别再乱学了！真正拉开差距的不是你收藏了多少教程，而是你有没有把一个项目从0做到1。
+    很多人一边焦虑行业变化，一边只停留在收藏资料、刷经验帖、问别人要不要转行。
+    但面试官真正看的，是你能不能讲清楚一个具体项目：你解决了什么问题，用了什么工具，遇到什么坑，最后怎么优化。
+    """
+
+    # 3. 用户账号信息：对应 Skill A 的人设分析输入。
+    test_history = """
+    我经常分析微电子和半导体行业的薪资走向、转行建议、校招准备。
+    最近很多芯片方向学生焦虑要不要转大模型，也担心自己项目经历太弱。
+    """
+
+    result = agent.run_full_pipeline(
+        viral_url=test_viral_url,
+        user_history=test_history,
+        target_domain="微电子/半导体职业发展",
+        desired_tone="真诚、扎心、过来人视角，少一点空话，多一点具体建议",
+        manual_viral_text=manual_viral_text,
+        manual_trends="",
+        run_trendradar=True,  # 默认实时触发 TrendRadar 更新，再读取本地热点库。
+        generate_final=True,
+    )
