@@ -2,6 +2,7 @@ import { StyleExtractor } from './StyleExtractor.js';
 import { ViralAnalyzer } from './ViralAnalyzer.js';
 import { TopicExplorer } from './TopicExplorer.js';
 import { ContentGenerator } from './ContentGenerator.js';
+import { SkillAService } from './SkillAService.js';
 
 // Private states
 let _accountStyleProfile = null;
@@ -34,6 +35,13 @@ export class ContentWorkflowEngine {
     async extractStyleFromSearch(accountName) {
         _accountStyleProfile = await StyleExtractor.extractStyleFromSearch(accountName);
         return _accountStyleProfile;
+    }
+
+    async runSkillA(payload) {
+        const result = await SkillAService.run(payload);
+        _accountStyleProfile = result.profileForWorkflow || null;
+        _viralSkeleton = result.skeletonForWorkflow || null;
+        return result;
     }
 
     async decomposeViralSkeleton(title, content) {

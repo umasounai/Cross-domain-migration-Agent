@@ -6,6 +6,7 @@ import urllib.request
 import urllib.error
 import time
 import datetime
+from skill_a_service import SkillAService
 
 PORT = 8008
 DIRECTORY = "."
@@ -172,6 +173,27 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({"status": "error", "message": str(e)}).encode('utf-8'))
+
+        elif parsed_url.path == '/api/skill-a/run':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            try:
+                data = json.loads(post_data.decode('utf-8'))
+                config = data.get('config', {})
+                payload = data.get('payload', {})
+
+                service = SkillAService(config=config)
+                result = service.run(payload)
+
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(result, ensure_ascii=False).encode('utf-8'))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False).encode('utf-8'))
                 
         elif parsed_url.path == '/api/extract-style':
             content_length = int(self.headers['Content-Length'])

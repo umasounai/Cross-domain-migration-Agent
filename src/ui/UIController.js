@@ -14,6 +14,7 @@ let searchMode = 'manual';
 let viralMode = 'manual';
 let currentSearchedTopicDetail = null;
 let lastUsedTopic = '';
+let lastSkillAResult = null;
 
 export const UIController = {
     init: (workflowEngine) => {
@@ -50,6 +51,8 @@ export const UIController = {
         window.deleteSavedProfile = UIController.deleteSavedProfile;
         window.sendRefinementPrompt = UIController.sendRefinementPrompt;
         window.directGenerateFromTopic = UIController.directGenerateFromTopic;
+        window.runSkillA = UIController.runSkillA;
+        window.selectSkillATopic = UIController.selectSkillATopic;
 
         // Auto sync local storage profiles to server
         UIController.syncLocalStorageToServer();
@@ -375,6 +378,114 @@ export const UIController = {
         document.getElementById('acc-search-name').value = name;
     },
 
+    runSkillA: async () => {
+        if (!UIController.checkApiKeyConfig()) return;
+
+        const runBtn = document.getElementById('btn-run-skill-a');
+        const statusBox = document.getElementById('skill-a-status');
+        const topicsBox = document.getElementById('skill-a-topic-options');
+        const logsBox = document.getElementById('skill-a-logs');
+
+        const payload = {
+            viralUrl: document.getElementById('skill-a-viral-url').value.trim(),
+            creatorUrl: document.getElementById('skill-a-creator-url').value.trim(),
+            manualViralText: document.getElementById('skill-a-manual-viral').value.trim(),
+            manualHistory: document.getElementById('skill-a-manual-history').value.trim(),
+            targetDomain: document.getElementById('skill-a-target-domain').value.trim(),
+            desiredTone: document.getElementById('skill-a-desired-tone').value.trim(),
+            creatorSampleCount: Number(document.getElementById('skill-a-sample-count').value || 3),
+            runTrendradar: document.getElementById('skill-a-run-trendradar').checked
+        };
+
+        if (!payload.viralUrl && !payload.manualViralText) {
+            alert('请至少提供爆款链接或手动爆款文本。');
+            return;
+        }
+        runBtn.disabled = true;
+        statusBox.classList.remove('hidden');
+        topicsBox.classList.add('hidden');
+        logsBox.classList.add('hidden');
+        statusBox.innerHTML = `
+            <div class="loading-state-mini">
+                <div class="spinner" style="width:22px;height:22px;margin:0 auto 10px auto;"></div>
+                正在运行本地 Skill A：抓取、清洗、拆骨架、策划迁移方向...
+            </div>`;
+
+        try {
+            const result = await engine.runSkillA(payload);
+            lastSkillAResult = result;
+
+            const clean = result.cleanInputs || {};
+            document.getElementById('acc-niche').value = clean.target_domain || payload.targetDomain;
+            document.getElementById('acc-posts').value = clean.user_history_clean || payload.manualHistory;
+            document.getElementById('viral-title').value = 'Skill A 自动提取爆款';
+            document.getElementById('viral-content').value = clean.viral_text_clean || payload.manualViralText;
+
+            UIController.displayStyleResults({ autoAdvance: false, skipRecommendedTopics: true });
+            UIController.displayViralResults({ autoAdvance: false, autoGenerate: false });
+            UIController.renderSkillAResult(result);
+
+            statusBox.innerHTML = `
+                <div class="skill-a-success">
+                    <strong>Skill A 已完成。</strong>
+                    <span>账号风格、爆款骨架和迁移选题已注入主流程。</span>
+                </div>`;
+            if (Array.isArray(result.logs) && result.logs.length) {
+                logsBox.classList.remove('hidden');
+                logsBox.innerHTML = result.logs.map(line => `<div class="log-line">${UIController.escapeHtml(line)}</div>`).join('');
+            }
+        } catch (e) {
+            statusBox.innerHTML = `<div class="skill-a-error">Skill A 运行失败：${UIController.escapeHtml(e.message)}</div>`;
+        } finally {
+            runBtn.disabled = false;
+        }
+    },
+
+    renderSkillAResult: (result) => {
+        const container = document.getElementById('skill-a-topic-options');
+        if (!container) return;
+        const topics = result.topicOptions || [];
+        if (!topics.length) {
+            container.classList.remove('hidden');
+            container.innerHTML = '<div class="empty-state-mini"><p>Skill A 没有返回可选迁移方向。</p></div>';
+            return;
+        }
+
+        container.classList.remove('hidden');
+        container.innerHTML = topics.map((topic, index) => `
+            <button type="button" class="skill-a-topic-card" onclick="selectSkillATopic(${index})">
+                <strong>${UIController.escapeHtml(topic.title_idea || `迁移方向 ${index + 1}`)}</strong>
+                <span>${UIController.escapeHtml(topic.content_angle || topic.migration_logic || '')}</span>
+                <em>${UIController.escapeHtml(topic.used_trend || '未使用，不硬蹭')}</em>
+            </button>
+        `).join('');
+    },
+
+    selectSkillATopic: (index) => {
+        if (!lastSkillAResult || !lastSkillAResult.topicOptions) return;
+        const topic = lastSkillAResult.topicOptions[index];
+        if (!topic) return;
+
+        const topicText = topic.title_idea || `迁移方向 ${index + 1}`;
+        lastUsedTopic = topicText;
+        document.getElementById('custom-topic').value = topicText;
+        const displayEl = document.getElementById('display-custom-topic');
+        if (displayEl) displayEl.innerText = topicText;
+
+        const insights = document.getElementById('custom-insights');
+        if (insights) {
+            insights.value = [
+                topic.migration_logic ? `迁移逻辑：${topic.migration_logic}` : '',
+                topic.content_angle ? `展开角度：${topic.content_angle}` : '',
+                topic.risk_note ? `避雷提醒：${topic.risk_note}` : ''
+            ].filter(Boolean).join('\n');
+        }
+
+        viralMode = 'manual';
+        UIController.syncStep3Summary();
+        UIController.goToStep(3);
+    },
+
     handleStyleAction: async () => {
         if (!UIController.checkApiKeyConfig()) return;
         document.getElementById('style-empty').classList.add('hidden');
@@ -406,7 +517,7 @@ export const UIController = {
         }
     },
 
-    displayStyleResults: () => {
+    displayStyleResults: (options = {}) => {
         const profile = engine.accountStyleProfile;
         document.getElementById('style-empty').classList.add('hidden');
         document.getElementById('style-loading').classList.add('hidden');
@@ -442,15 +553,18 @@ export const UIController = {
             targetNicheDisplay.innerText = profile.positioning || profile.account_positioning || '-';
         }
 
-        // Proactively load recommended topics for Step 2
-        UIController.loadRecommendedTopics();
+        if (options.skipRecommendedTopics !== true) {
+            UIController.loadRecommendedTopics();
+        }
 
         UIController.syncStep3Summary();
         
         // Auto-save the style profile to local project
         UIController.saveCurrentProfile(true);
         
-        UIController.goToStep(2);
+        if (options.autoAdvance !== false) {
+            UIController.goToStep(2);
+        }
     },
 
     toggleViralMode: (mode) => {
@@ -648,9 +762,10 @@ export const UIController = {
         }
     },
 
-    displayViralResults: () => {
+    displayViralResults: (options = {}) => {
         const skeleton = engine.viralSkeleton;
         document.getElementById('viral-loading').classList.add('hidden');
+        document.getElementById('viral-empty').classList.add('hidden');
         document.getElementById('viral-results').classList.remove('hidden');
 
         document.getElementById('sk-hook').innerText = skeleton.hook;
@@ -659,7 +774,7 @@ export const UIController = {
 
         const list = document.getElementById('sk-structure');
         list.innerHTML = '';
-        skeleton.structure.forEach(s => {
+        (skeleton.structure || []).forEach(s => {
             const li = document.createElement('li');
             li.innerText = s; list.appendChild(li);
         });
@@ -672,11 +787,14 @@ export const UIController = {
         }
 
         UIController.syncStep3Summary();
-        UIController.goToStep(3);
-        // Auto-run first generation to show a draft immediately
-        setTimeout(() => {
-            UIController.runFinalGeneration();
-        }, 300);
+        if (options.autoAdvance !== false) {
+            UIController.goToStep(3);
+        }
+        if (options.autoGenerate !== false) {
+            setTimeout(() => {
+                UIController.runFinalGeneration();
+            }, 300);
+        }
     },
 
     runFinalGeneration: async () => {
