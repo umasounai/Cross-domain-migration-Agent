@@ -1,0 +1,6 @@
+[submodule "third_party/MediaCrawler"]
+	path = third_party/MediaCrawler
+	url = https://github.com/NanmiCoder/MediaCrawler.git
+[submodule "third_party/TrendRadar"]
+	path = third_party/TrendRadar
+	url = https://github.com/sansan0/TrendRadar.git

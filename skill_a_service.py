@@ -9,13 +9,15 @@ import urllib.error
 import urllib.request
 
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 MEDIACRAWLER_DIR = os.getenv(
     "MEDIACRAWLER_DIR",
-    r"C:\Users\wangzhe\Desktop\钉子\MediaCrawler-main\MediaCrawler-main",
+    os.path.join(BASE_DIR, "third_party", "MediaCrawler"),
 )
 TRENDRADAR_DIR = os.getenv(
     "TRENDRADAR_DIR",
-    r"C:\Users\wangzhe\Desktop\钉子\MyTrendRadar-master\MyTrendRadar-master",
+    os.path.join(BASE_DIR, "third_party", "TrendRadar"),
 )
 PIPELINE_VERSION = "2026-06-06-main-project-skill-a"
 

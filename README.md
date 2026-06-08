@@ -89,12 +89,76 @@ graph TD
 - **通信与计算:** 核心风格分析与提取步骤通过 Python 后端直接转发和保存至磁盘，提供极高的稳定度。
 
 ## 🚀 启动与运行
-1. 本项目配有定制的高性能后端。运行以下命令启动服务：
+1. 拉取项目及第三方子模块：
+   ```bash
+   git clone --recurse-submodules https://github.com/umasounai/Cross-domain-migration-Agent.git
+   cd Cross-domain-migration-Agent
+   ```
+
+   如果你已经 clone 过项目，但没有拉取子模块，执行：
+   ```bash
+   git submodule update --init --recursive
+   ```
+
+2. 安装第三方本地数据源依赖。
+
+   本项目的 Skill A 本地增强管线依赖两个第三方开源项目：
+   - `third_party/MediaCrawler`：用于少量抓取小红书爆款笔记与账号样本。
+   - `third_party/TrendRadar`：用于读取实时热点弹药库。
+
+   进入两个子项目目录，按各自 README 完成 Python/uv 环境安装。若使用 uv，通常为：
+   ```bash
+   cd third_party/MediaCrawler
+   uv sync
+
+   cd ../TrendRadar
+   uv sync
+   ```
+
+3. 应用 MediaCrawler 小红书登录兼容补丁。
+
+   该补丁用于兼容已登录状态检测、登录按钮选择器变化和二维码入口异常，避免重复扫码或卡在登录按钮 XPath 上。
+   在项目根目录执行：
+   ```bash
+   git apply patches/mediacrawler-xhs-login.patch
+   ```
+
+4. 启动主项目后端：
    ```bash
    python3 server.py
    ```
-2. 浏览器访问：**`http://localhost:8008`**
-3. 首次进入请在“设置”面板中填入有效的 API Key 并保存，随后即可正常使用。
+5. 浏览器访问：**`http://localhost:8008`**
+6. 首次进入请在“设置”面板中填入有效的 API Key 并保存，随后即可正常使用。
+
+### Skill A 本地增强配置
+
+默认情况下，后端会从项目内的子模块目录读取两个本地数据源：
+
+```text
+third_party/MediaCrawler
+third_party/TrendRadar
+```
+
+如果你希望使用自己电脑上已经调试好的外部项目路径，可以用环境变量覆盖：
+
+```powershell
+$env:MEDIACRAWLER_DIR="C:\path\to\MediaCrawler"
+$env:TRENDRADAR_DIR="C:\path\to\TrendRadar"
+python server.py
+```
+
+不要提交以下本地运行产物：
+- `third_party/MediaCrawler/.venv`
+- `third_party/MediaCrawler/browser_data`
+- `third_party/MediaCrawler/data`
+- `third_party/MediaCrawler/cache`
+- `third_party/TrendRadar/.venv`
+- `third_party/TrendRadar/output`
+- 任何 API Key、Cookie、登录态或本地数据库缓存。
+
+许可证提醒：
+- MediaCrawler 使用非商业学习许可证，仅适合学习研究和低频测试场景。
+- TrendRadar 使用 GPLv3。通过 Git submodule 引用可以保留其独立仓库和许可证边界。
 
 ## 🛠 开发扩展
 如果你希望为该项目新增功能：
