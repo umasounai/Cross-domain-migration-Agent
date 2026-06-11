@@ -93,7 +93,7 @@ graph TD
    ```bash
    python3 server.py
    ```
-2. 浏览器访问：**`http://localhost:8008`**
+2. 浏览器访问：**`http://localhost:8010`**
 3. 首次进入请在“设置”面板中填入有效的 API Key 并保存，随后即可正常使用。
 
 ## 🛠 开发扩展

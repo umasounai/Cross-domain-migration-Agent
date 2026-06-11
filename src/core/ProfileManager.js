@@ -47,6 +47,7 @@ export const ProfileManager = {
             niche: profileObj.niche || '',
             posts: profileObj.posts || '',
             searchName: profileObj.searchName || '',
+            articles: profileObj.articles || [],
             profile: profileObj.profile || null,
             updatedAt: now
         };

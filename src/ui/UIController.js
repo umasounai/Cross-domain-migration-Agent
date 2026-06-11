@@ -50,6 +50,10 @@ export const UIController = {
         window.deleteSavedProfile = UIController.deleteSavedProfile;
         window.sendRefinementPrompt = UIController.sendRefinementPrompt;
         window.directGenerateFromTopic = UIController.directGenerateFromTopic;
+        window.addSearchLog = UIController.addSearchLog;
+        window.toggleResultTab = UIController.toggleResultTab;
+        window.toggleArticleExpand = UIController.toggleArticleExpand;
+        window.copyArticleText = UIController.copyArticleText;
 
         // Auto sync local storage profiles to server
         UIController.syncLocalStorageToServer();
@@ -375,6 +379,19 @@ export const UIController = {
         document.getElementById('acc-search-name').value = name;
     },
 
+    addSearchLog: (text, type = 'info') => {
+        const box = document.getElementById('search-logs-box');
+        if (!box) return;
+        
+        const line = document.createElement('div');
+        line.className = `log-line ${type}`;
+        
+        const timestamp = new Date().toLocaleTimeString();
+        line.innerText = `[${timestamp}] ${text}`;
+        box.appendChild(line);
+        box.scrollTop = box.scrollHeight;
+    },
+
     handleStyleAction: async () => {
         if (!UIController.checkApiKeyConfig()) return;
         document.getElementById('style-empty').classList.add('hidden');
@@ -383,11 +400,62 @@ export const UIController = {
 
         try {
             if (ConfigManager.getActiveConfig().provider === 'mock') {
-                setTimeout(() => {
-                    const type = selectedPresetAccount || 'career';
-                    engine.setAccountStyleProfile(PromptLibrary.getAccountPreset(type).profile);
-                    UIController.displayStyleResults();
-                }, 1500);
+                if (searchMode === 'search') {
+                    const name = document.getElementById('acc-search-name').value.trim() || '未命名公众号';
+                    const logsBox = document.getElementById('search-logs-box');
+                    logsBox.classList.remove('hidden');
+                    logsBox.innerHTML = '';
+                    
+                    UIController.addSearchLog(`正在启动模拟微信公众号爬虫，目标账号/链接: "${name}"...`, 'info');
+                    setTimeout(() => UIController.addSearchLog(`[模拟] 成功连接搜狗微信搜索服务器，开始翻页检索（第1页和第2页）...`, 'success'), 200);
+                    setTimeout(() => UIController.addSearchLog(`[模拟] 发现 12 篇相关推文，开始解密文章直连并进行元数据提取...`, 'info'), 400);
+                    setTimeout(() => UIController.addSearchLog(`- [清单] 《避坑！买新手机最容易交的 3 个智商税》 (发布于 2026-05-18)`, 'success'), 600);
+                    setTimeout(() => UIController.addSearchLog(`- [问答] 《千元机和旗舰机差的究竟是什么？到底能不能打？》 (发布于 2026-06-01)`, 'success'), 800);
+                    setTimeout(() => UIController.addSearchLog(`- [剧情] 《折叠屏真的值得买吗？用完三个月我哭了》 (发布于 2026-06-05)`, 'success'), 1000);
+                    setTimeout(() => UIController.addSearchLog(`[分析] 抓取样本特征分布: 清单: 4篇, 问答: 5篇, 剧情: 3篇。总字数: 14500 字。`, 'info'), 1200);
+                    setTimeout(() => {
+                        UIController.addSearchLog(`[分析] 开始分析推文并进行十维度风格指纹提炼...`, 'info');
+                        const type = selectedPresetAccount || 'career';
+                        const presetProfile = JSON.parse(JSON.stringify(PromptLibrary.getAccountPreset(type).profile));
+                        presetProfile.articles = [
+                            {
+                                title: "避坑！买新手机最容易交的 3 个智商税",
+                                content: "买新手机不要只看参数！很多商家会隐瞒这三个致命缺点：第一，屏幕护眼频闪；第二，单通道WiFi延迟；第三，塑料中框散热差。今天我们就来拆穿这些消费陷阱，防止被忽悠...",
+                                publish_time: "2026-05-18 10:24:12",
+                                likes: "8.4k",
+                                comments: "1.2k",
+                                favorites: "3.5k",
+                                format: "清单"
+                            },
+                            {
+                                title: "千元机和旗舰机差的究竟是什么？到底能不能打？",
+                                content: "小王今天问我：‘波哥，千元机和五千块的旗舰机，用起来真的有那么大差别吗？’ 答案是：平时刷网页微信可能差不太多，但在三个极端场景下，旗舰机是碾压级的。第一是高负载游戏；第二是暗光拍照；第三是振动马达和双扬声器的细节体验...",
+                                publish_time: "2026-06-01 12:15:30",
+                                likes: "12k",
+                                comments: "3.1k",
+                                favorites: "5.2k",
+                                format: "问答"
+                            },
+                            {
+                                title: "折叠屏真的值得买吗？用完三个月我哭了",
+                                content: "老婆说：‘老公，我想买个折叠屏手机，拍照好看，屏幕又大。’ 我二话没说给她买了一个。结果三个月后，我们两个都坐在沙发上哭了。折叠屏的膜容易起泡，转轴有时候会有沙沙的声音，售后换一次屏幕要两千多。折叠屏的痛，只有用过的人才知道...",
+                                publish_time: "2026-06-05 19:40:00",
+                                likes: "15k",
+                                comments: "4.8k",
+                                favorites: "6.9k",
+                                format: "剧情"
+                            }
+                        ];
+                        engine.setAccountStyleProfile(presetProfile);
+                        UIController.displayStyleResults();
+                    }, 1400);
+                } else {
+                    setTimeout(() => {
+                        const type = selectedPresetAccount || 'career';
+                        engine.setAccountStyleProfile(PromptLibrary.getAccountPreset(type).profile);
+                        UIController.displayStyleResults();
+                    }, 1500);
+                }
             } else {
                 if (searchMode === 'manual') {
                     const niche = document.getElementById('acc-niche').value.trim();
@@ -395,6 +463,9 @@ export const UIController = {
                     await engine.extractStyle(niche, posts);
                 } else {
                     const name = document.getElementById('acc-search-name').value.trim();
+                    const logsBox = document.getElementById('search-logs-box');
+                    logsBox.classList.remove('hidden');
+                    logsBox.innerHTML = '';
                     await engine.extractStyleFromSearch(name);
                 }
                 UIController.displayStyleResults();
@@ -435,6 +506,60 @@ export const UIController = {
                 structContainer.appendChild(span);
             });
         }
+
+        // Render crawled articles
+        const crawledArticlesListContainer = document.getElementById('crawled-articles-list-container');
+        const articlesCountSpan = document.getElementById('crawled-articles-count');
+        if (crawledArticlesListContainer && articlesCountSpan) {
+            const articles = profile.articles || [];
+            articlesCountSpan.innerText = articles.length;
+            
+            if (articles.length === 0) {
+                crawledArticlesListContainer.innerHTML = `
+                    <div class="empty-state">
+                        <p>该报告未包含已抓取的推文样本（可能为手动粘贴导入）。</p>
+                    </div>`;
+            } else {
+                crawledArticlesListContainer.innerHTML = '';
+                articles.forEach((art, idx) => {
+                    const artCard = document.createElement('div');
+                    artCard.className = 'crawled-article-card';
+                    
+                    const formatClass = {
+                        '口播': 'badge-format-kb',
+                        '图文': 'badge-format-tw',
+                        '剧情': 'badge-format-jq',
+                        '清单': 'badge-format-qd',
+                        '问答': 'badge-format-wd'
+                    }[art.format] || 'badge-format-default';
+                    
+                    artCard.innerHTML = `
+                        <div class="crawled-article-header" onclick="toggleArticleExpand(${idx})">
+                            <div class="crawled-article-title-row">
+                                <span class="crawled-article-num">#${idx + 1}</span>
+                                <h4 class="crawled-article-title">${UIController.escapeHtml(art.title)}</h4>
+                                <span class="crawled-article-toggle-icon" id="article-toggle-icon-${idx}">▼</span>
+                            </div>
+                            <div class="crawled-article-meta-row">
+                                <span class="badge ${formatClass}">${UIController.escapeHtml(art.format || '口播')}</span>
+                                <span class="crawled-article-time">🕒 ${UIController.escapeHtml(art.publish_time || '未知时间')}</span>
+                                <span class="crawled-article-stats">👍 ${UIController.escapeHtml(art.likes || 'N/A (微信防爬限制)')}</span>
+                            </div>
+                        </div>
+                        <div class="crawled-article-body hidden" id="article-body-${idx}">
+                            <div class="crawled-article-actions">
+                                <button type="button" class="btn btn-secondary btn-xs" onclick="copyArticleText(${idx})">📋 复制正文</button>
+                            </div>
+                            <pre class="crawled-article-content">${UIController.escapeHtml(art.content)}</pre>
+                        </div>
+                    `;
+                    crawledArticlesListContainer.appendChild(artCard);
+                });
+            }
+        }
+
+        // Reset to profile tab by default
+        UIController.toggleResultTab('profile');
 
         // Update target niche display in Step 3
         const targetNicheDisplay = document.getElementById('display-target-niche');
@@ -928,6 +1053,7 @@ export const UIController = {
             niche: document.getElementById('acc-niche').value.trim() || profile.positioning || profile.account_positioning || '',
             posts: document.getElementById('acc-posts').value.trim(),
             searchName: document.getElementById('acc-search-name').value.trim(),
+            articles: profile.articles || [],
             profile: profile
         };
 
@@ -970,6 +1096,7 @@ export const UIController = {
             profileObj.profile.id = profileObj.id;
             profileObj.profile.name = profileObj.name;
             profileObj.profile.filename = profileObj.filename;
+            profileObj.profile.articles = profileObj.articles || [];
 
             engine.setAccountStyleProfile(profileObj.profile);
             UIController.displayStyleResults();
@@ -1081,5 +1208,61 @@ export const UIController = {
     copyFinalPost: () => {
         if (!window.polishedPost) return;
         navigator.clipboard.writeText(window.polishedPost).then(() => alert('已复制！')).catch(e => console.error(e));
+    },
+
+    toggleResultTab: (tabName) => {
+        const profileBtn = document.getElementById('btn-tab-profile');
+        const articlesBtn = document.getElementById('btn-tab-articles');
+        const profileContent = document.getElementById('result-tab-content-profile');
+        const articlesContent = document.getElementById('result-tab-content-articles');
+        
+        if (tabName === 'profile') {
+            if (profileBtn) profileBtn.classList.add('active');
+            if (articlesBtn) articlesBtn.classList.remove('active');
+            if (profileContent) profileContent.classList.remove('hidden');
+            if (articlesContent) articlesContent.classList.add('hidden');
+        } else if (tabName === 'articles') {
+            if (profileBtn) profileBtn.classList.remove('active');
+            if (articlesBtn) articlesBtn.classList.add('active');
+            if (profileContent) profileContent.classList.add('hidden');
+            if (articlesContent) articlesContent.classList.remove('hidden');
+        }
+    },
+
+    toggleArticleExpand: (idx) => {
+        const body = document.getElementById(`article-body-${idx}`);
+        const icon = document.getElementById(`article-toggle-icon-${idx}`);
+        if (!body || !icon) return;
+        if (body.classList.contains('hidden')) {
+            body.classList.remove('hidden');
+            icon.innerText = '▲';
+            icon.style.transform = 'rotate(180deg)';
+        } else {
+            body.classList.add('hidden');
+            icon.innerText = '▼';
+            icon.style.transform = 'rotate(0deg)';
+        }
+    },
+
+    copyArticleText: (idx) => {
+        const profile = engine.accountStyleProfile;
+        if (!profile || !profile.articles || !profile.articles[idx]) return;
+        const text = profile.articles[idx].content;
+        navigator.clipboard.writeText(text).then(() => {
+            alert('文章正文已复制到剪贴板！');
+        }).catch(err => {
+            console.error('Failed to copy text:', err);
+            alert('复制失败，请手动选择复制。');
+        });
+    },
+
+    escapeHtml: (unsafe) => {
+        if (!unsafe) return '';
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
 };

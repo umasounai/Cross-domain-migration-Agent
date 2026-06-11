@@ -6,12 +6,39 @@ import urllib.request
 import urllib.error
 import time
 import datetime
+import re
+import html
+import ssl
+from bs4 import BeautifulSoup
+import random
 
-PORT = 8008
+try:
+    ssl._create_default_https_context = ssl._create_unverified_context
+except AttributeError:
+    pass
+
+PORT = 8010
 DIRECTORY = "."
 STORAGE_DIR = "style_extraction"
 
+from wechat_crawler import search_and_scrape_wechat
+
+
 def call_llm(provider, model, key, url, prompt, system_instruction=""):
+    if provider == 'mock':
+        return json.dumps({
+            "positioning": "测试定位：探讨核心领域或品牌定位",
+            "persona": "测试人设：博主展现出的语气形象特征",
+            "audience": "测试受众：核心目标群体和读者群画像",
+            "content": "测试内容：主要探讨的话题和主题内容",
+            "language": "测试语言：常用语气、句式和修辞等风格",
+            "visual": "测试视觉：粗体高亮或表情符号的使用特点",
+            "emotion": "测试情绪：让人产生什么情绪价值和感觉",
+            "structure": ["步骤1", "步骤2", "步骤3"],
+            "interaction": "测试互动：开头和结尾如何吸引和调动读者",
+            "conversion": "测试转化：变现的路径与商业闭环机制"
+        }, ensure_ascii=False)
+
     if not model:
         if provider == 'gemini': model = 'gemini-2.5-flash'
         elif provider == 'openai': model = 'gpt-4o-mini'
@@ -90,6 +117,7 @@ def call_llm(provider, model, key, url, prompt, system_instruction=""):
         except Exception:
             msg = error_body
         raise Exception(f"{msg}")
+
 
 class CustomHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -173,6 +201,54 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(json.dumps({"status": "error", "message": str(e)}).encode('utf-8'))
                 
+        elif parsed_url.path == '/api/scrape-wechat':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            try:
+                data = json.loads(post_data.decode('utf-8'))
+                query = data.get('query', '').strip()
+                if not query:
+                    raise Exception("查询参数不能为空")
+                
+                result = search_and_scrape_wechat(query)
+                if result:
+                    if isinstance(result, dict) and "error" in result:
+                        self.send_response(400)
+                        self.send_header('Content-type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(json.dumps({
+                            "status": "error",
+                            "message": result["error"]
+                        }, ensure_ascii=False).encode('utf-8'))
+                    else:
+                        self.send_response(200)
+                        self.send_header('Content-type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(json.dumps({
+                            "status": "success",
+                            "author": result["author"],
+                            "titles": result["titles"],
+                            "posts": result["posts"],
+                            "articles": result.get("articles", []),
+                            "profile_home_url": result.get("profile_home_url", "")
+                        }, ensure_ascii=False).encode('utf-8'))
+                else:
+                    self.send_response(404)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        "status": "error",
+                        "message": "未能爬取到公众号文章，请检查名称是否正确或尝试输入直接链接。"
+                    }, ensure_ascii=False).encode('utf-8'))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "status": "error",
+                    "message": str(e)
+                }, ensure_ascii=False).encode('utf-8'))
+                
         elif parsed_url.path == '/api/extract-style':
             content_length = int(self.headers['Content-Length'])
             post_data = self.rfile.read(content_length)
@@ -232,6 +308,7 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
                     "niche": metadata.get('niche', ''),
                     "posts": metadata.get('posts', ''),
                     "searchName": metadata.get('searchName', ''),
+                    "articles": metadata.get('articles', []),
                     "profile": parsed_profile,
                     "updatedAt": int(time.time() * 1000),
                     "filename": filename
@@ -291,8 +368,47 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             # Fall back to default static asset serving
             super().do_GET()
 
+def kill_process_on_port(port):
+    import subprocess
+    import signal
+    try:
+        # Use lsof to find PIDs of processes listening on the port
+        pids_str = subprocess.check_output(["lsof", "-t", f"-i:{port}"]).decode('utf-8')
+        pids = [int(pid) for pid in pids_str.strip().split('\n') if pid.strip()]
+        
+        my_pid = os.getpid()
+        for pid in pids:
+            if pid != my_pid:
+                print(f"Port {port} is occupied by PID {pid}. Terminating it to release the port...")
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                    # Wait for the process to be fully terminated
+                    for _ in range(30):
+                        time.sleep(0.1)
+                        try:
+                            os.kill(pid, 0)  # Throws OSError if the process is dead
+                        except OSError:
+                            break
+                except OSError:
+                    pass
+        # Give the OS a final brief moment to release the socket
+        time.sleep(0.3)
+    except subprocess.CalledProcessError:
+        # lsof exits with code 1 if no process is found on the port
+        pass
+    except Exception as e:
+        print(f"Error checking/killing process on port {port}: {e}")
+
+import socket
+
+class ReuseAddrHTTPServer(http.server.HTTPServer):
+    allow_reuse_address = True
+    address_family = socket.AF_INET6
+
 if __name__ == '__main__':
+    kill_process_on_port(PORT)
     server_address = ('', PORT)
-    httpd = http.server.HTTPServer(server_address, CustomHandler)
+    httpd = ReuseAddrHTTPServer(server_address, CustomHandler)
     print(f"Custom server running at http://localhost:{PORT}")
     httpd.serve_forever()
+
