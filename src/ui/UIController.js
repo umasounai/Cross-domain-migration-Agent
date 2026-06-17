@@ -14,6 +14,7 @@ let searchMode = 'manual';
 let viralMode = 'manual';
 let currentSearchedTopicDetail = null;
 let lastUsedTopic = '';
+let lastSkillAResult = null;
 
 export const UIController = {
     init: (workflowEngine) => {
@@ -54,6 +55,8 @@ export const UIController = {
         window.toggleResultTab = UIController.toggleResultTab;
         window.toggleArticleExpand = UIController.toggleArticleExpand;
         window.copyArticleText = UIController.copyArticleText;
+        window.runSkillA = UIController.runSkillA;
+        window.selectSkillATopic = UIController.selectSkillATopic;
 
         // Auto sync local storage profiles to server
         UIController.syncLocalStorageToServer();
@@ -392,6 +395,221 @@ export const UIController = {
         box.scrollTop = box.scrollHeight;
     },
 
+    runSkillA: async () => {
+        if (!UIController.checkApiKeyConfig()) return;
+
+        const runBtn = document.getElementById('btn-run-skill-a');
+        const statusBox = document.getElementById('skill-a-status');
+        const topicsBox = document.getElementById('skill-a-topic-options');
+        const logsBox = document.getElementById('skill-a-logs');
+        const sourceBox = document.getElementById('skill-a-source-summary');
+        const trendsBox = document.getElementById('skill-a-trend-insights');
+
+        const payload = {
+            viralUrl: document.getElementById('skill-a-viral-url').value.trim(),
+            creatorUrl: document.getElementById('skill-a-creator-url').value.trim(),
+            manualViralText: document.getElementById('skill-a-manual-viral').value.trim(),
+            manualHistory: document.getElementById('skill-a-manual-history').value.trim(),
+            targetDomain: document.getElementById('skill-a-target-domain').value.trim(),
+            desiredTone: document.getElementById('skill-a-desired-tone').value.trim(),
+            creatorSampleCount: Number(document.getElementById('skill-a-sample-count').value || 3),
+            runTrendradar: document.getElementById('skill-a-run-trendradar').checked,
+            fetchComments: document.getElementById('skill-a-fetch-comments').checked,
+            commentLimit: 10
+        };
+
+        if (!payload.viralUrl && !payload.manualViralText) {
+            alert('请至少填写爆款笔记链接，或粘贴爆款兜底文本。');
+            return;
+        }
+
+        try {
+            if (runBtn) runBtn.disabled = true;
+            if (topicsBox) topicsBox.classList.add('hidden');
+            if (sourceBox) sourceBox.classList.add('hidden');
+            if (trendsBox) trendsBox.classList.add('hidden');
+            if (logsBox) {
+                logsBox.classList.remove('hidden');
+                logsBox.innerHTML = '';
+            }
+            if (statusBox) {
+                statusBox.classList.remove('hidden');
+                statusBox.innerHTML = `
+                    <div class="skill-a-success">
+                        正在运行本地 Skill A：抓取、清洗、拆骨架、策划迁移方向...
+                    </div>`;
+            }
+
+            const result = await engine.runSkillA(payload);
+            lastSkillAResult = result;
+            selectedPresetAccount = '';
+            selectedPresetViral = '';
+            viralMode = 'manual';
+
+            document.getElementById('acc-niche').value = payload.targetDomain || '';
+            document.getElementById('acc-posts').value = result.cleanInputs?.user_history_clean || payload.manualHistory || '';
+            document.getElementById('viral-title').value = 'Skill A 自动提取爆款';
+            document.getElementById('viral-content').value = result.cleanInputs?.viral_text_clean || payload.manualViralText || '';
+
+            UIController.displayStyleResults({ autoAdvance: false, skipRecommendedTopics: true, autoSave: false });
+            UIController.displayViralResults({ autoAdvance: false, autoGenerate: false });
+            UIController.renderSkillAResult(result);
+            document.getElementById('nav-step2').classList.remove('disabled');
+
+            if (statusBox) {
+                statusBox.innerHTML = `
+                    <div class="skill-a-success">
+                        <strong>Skill A 已完成。</strong>
+                        已把账号风格和爆款骨架写入主工作流。你可以点左侧第二步查看骨架和搜索热点，或在下方直接选择一个迁移方向。
+                        <div class="skill-a-status-actions">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="goToStep(2)">查看第二步：爆款骨架与热点</button>
+                        </div>
+                    </div>`;
+            }
+        } catch (e) {
+            if (statusBox) {
+                statusBox.innerHTML = `<div class="skill-a-error">Skill A 运行失败：${UIController.escapeHtml(e.message)}</div>`;
+            }
+        } finally {
+            if (runBtn) runBtn.disabled = false;
+        }
+    },
+
+    renderSkillAResult: (result) => {
+        const logsBox = document.getElementById('skill-a-logs');
+        if (logsBox) {
+            logsBox.innerHTML = '';
+            (result.logs || []).forEach(log => {
+                const line = document.createElement('div');
+                line.className = 'log-line info';
+                line.innerText = log;
+                logsBox.appendChild(line);
+            });
+            logsBox.scrollTop = logsBox.scrollHeight;
+        }
+
+        const container = document.getElementById('skill-a-topic-options');
+        UIController.renderSkillASourceSummary(result);
+        UIController.renderSkillATrendInsights(result);
+        if (!container) return;
+        const topics = result.topicOptions || [];
+        container.classList.remove('hidden');
+        if (!topics.length) {
+            container.innerHTML = '<div class="empty-state-mini"><p>Skill A 没有返回可选迁移方向。</p></div>';
+            return;
+        }
+
+        container.innerHTML = topics.map((topic, index) => `
+            <button type="button" class="skill-a-topic-card" onclick="selectSkillATopic(${index})">
+                <strong>${UIController.escapeHtml(topic.title_idea || `迁移方向 ${index + 1}`)}</strong>
+                <span>${UIController.escapeHtml(topic.target_reader || '')}</span>
+                <em>${UIController.escapeHtml(topic.migration_logic || '')}</em>
+                <small>${UIController.escapeHtml(topic.used_trend || '热点使用：未说明')}</small>
+            </button>
+        `).join('');
+    },
+
+    renderSkillASourceSummary: (result) => {
+        const box = document.getElementById('skill-a-source-summary');
+        if (!box) return;
+        const sourceInfo = result.sourceMeta?.sourceInfo || {};
+        const viral = sourceInfo.viral || {};
+        const creator = sourceInfo.creator || {};
+        const trends = sourceInfo.trends || {};
+
+        const viralModeMap = {
+            mediacrawler: 'MediaCrawler 成功提取爆款笔记',
+            manual: '使用手动爆款文本',
+            fallback: '爆款抓取失败，使用兜底文本'
+        };
+        const creatorModeMap = {
+            mediacrawler_profile: 'MediaCrawler 从账号主页少量提取样本',
+            manual: '使用手动账号样本',
+            fallback: '账号主页抓取失败，使用手动样本'
+        };
+
+        box.classList.remove('hidden');
+        box.innerHTML = `
+            <div class="skill-a-section-title">提取来源摘要</div>
+            <div class="skill-a-source-grid">
+                <div class="skill-a-source-item">
+                    <b>爆款帖子</b>
+                    <span>${UIController.escapeHtml(viralModeMap[viral.mode] || viral.mode || '未记录')}</span>
+                    <small>文本长度：${Number(viral.contentLength || 0)} 字；一级评论：${viral.commentEnabled ? `${Number(viral.commentCount || 0)} 条` : '未抓取'}</small>
+                </div>
+                <div class="skill-a-source-item">
+                    <b>目标账号</b>
+                    <span>${UIController.escapeHtml(creatorModeMap[creator.mode] || creator.mode || '未记录')}</span>
+                    <small>样本数：${Number(creator.sampleCount || 0)} 篇；文本长度：${Number(creator.contentLength || 0)} 字</small>
+                </div>
+                <div class="skill-a-source-item">
+                    <b>热点弹药</b>
+                    <span>TrendRadar 相关性筛选</span>
+                    <small>候选：${Number(trends.candidateCount || 0)} 条；展示：${Number(trends.displayCount || 0)} 条；推荐：${Number(trends.recommendedCount || 0)} 条</small>
+                </div>
+            </div>
+        `;
+    },
+
+    renderSkillATrendInsights: (result) => {
+        const box = document.getElementById('skill-a-trend-insights');
+        if (!box) return;
+        const items = result.trendInsights?.items || [];
+        box.classList.remove('hidden');
+
+        if (!items.length) {
+            box.innerHTML = `
+                <div class="skill-a-section-title">相关热点筛选</div>
+                <div class="empty-state-mini"><p>没有读取到热点候选；本次选题会避免硬蹭热点。</p></div>`;
+            return;
+        }
+
+        box.innerHTML = `
+            <div class="skill-a-section-title">相关热点筛选</div>
+            <div class="skill-a-trend-grid">
+                ${items.map(item => `
+                    <div class="skill-a-trend-card ${item.fitLevel === '高相关' ? 'hot' : item.fitLevel === '中相关' ? 'warm' : ''}">
+                        <div class="skill-a-trend-head">
+                            <span>${UIController.escapeHtml(item.fitLevel || '弱相关')}</span>
+                            <em>${UIController.escapeHtml(item.platformName || '')} #${Number(item.rank || 0)}</em>
+                        </div>
+                        <strong>${UIController.escapeHtml(item.title || '')}</strong>
+                        <p>${UIController.escapeHtml(item.reason || '')}</p>
+                        <small>${UIController.escapeHtml(item.usageSuggestion || '')}</small>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    },
+
+    selectSkillATopic: (index) => {
+        const topic = lastSkillAResult?.topicOptions?.[index];
+        if (!topic) return;
+
+        const selectedTitle = topic.title_idea || '';
+        document.getElementById('custom-topic').value = selectedTitle;
+        const displayEl = document.getElementById('display-custom-topic');
+        if (displayEl) displayEl.innerText = selectedTitle;
+        const hotImpactDisplay = document.getElementById('display-hot-impact');
+        if (hotImpactDisplay) {
+            hotImpactDisplay.innerText = topic.used_trend && !topic.used_trend.includes('未使用')
+                ? `本次会把“${topic.used_trend}”作为选题背景或现实案例使用。`
+                : '本方向未强行使用热点，生成时以爆款骨架和账号痛点为主。';
+        }
+        const insightsEl = document.getElementById('custom-insights');
+        if (insightsEl) {
+            insightsEl.value = [
+                topic.content_angle ? `正文展开：${topic.content_angle}` : '',
+                topic.used_trend ? `热点使用：${topic.used_trend}` : '',
+                topic.risk_note ? `避坑提醒：${topic.risk_note}` : ''
+            ].filter(Boolean).join('\n');
+        }
+
+        lastUsedTopic = selectedTitle;
+        UIController.syncStep3Summary();
+        UIController.goToStep(3);
+    },
+
     handleStyleAction: async () => {
         if (!UIController.checkApiKeyConfig()) return;
         document.getElementById('style-empty').classList.add('hidden');
@@ -477,7 +695,7 @@ export const UIController = {
         }
     },
 
-    displayStyleResults: () => {
+    displayStyleResults: (options = {}) => {
         const profile = engine.accountStyleProfile;
         document.getElementById('style-empty').classList.add('hidden');
         document.getElementById('style-loading').classList.add('hidden');
@@ -568,14 +786,21 @@ export const UIController = {
         }
 
         // Proactively load recommended topics for Step 2
-        UIController.loadRecommendedTopics();
+        if (options.skipRecommendedTopics !== true) {
+            UIController.loadRecommendedTopics();
+        }
 
         UIController.syncStep3Summary();
         
         // Auto-save the style profile to local project
-        UIController.saveCurrentProfile(true);
+        if (options.autoSave !== false) {
+            UIController.saveCurrentProfile(true);
+        }
         
-        UIController.goToStep(2);
+        document.getElementById('nav-step2').classList.remove('disabled');
+        if (options.autoAdvance !== false) {
+            UIController.goToStep(2);
+        }
     },
 
     toggleViralMode: (mode) => {
@@ -667,26 +892,39 @@ export const UIController = {
         detailBox.classList.remove('hidden');
         
         document.getElementById('detail-topic-title').innerText = topic;
-        document.getElementById('detail-topic-overview').innerText = '正在搜索并分析话题...';
+        document.getElementById('detail-topic-overview').innerText = '正在联网搜索并分析话题...';
         document.getElementById('detail-topic-sample').innerText = '正在生成典型爆款样本...';
+        const newsBox = document.getElementById('detail-topic-news-results');
+        const impactBox = document.getElementById('detail-topic-impact');
+        if (newsBox) newsBox.innerText = '正在读取实时搜索结果...';
+        if (impactBox) impactBox.innerText = '正在判断热点在后续生成中的作用...';
         
         try {
-            let details = null;
-            if (ConfigManager.getActiveConfig().provider === 'mock') {
-                // Simulate delay
-                await new Promise(resolve => setTimeout(resolve, 800));
-                details = PromptLibrary.getMockTopicDetail(topic);
-            } else {
-                details = await engine.searchTopicContent(topic);
-            }
+            const details = await engine.searchTopicContent(topic);
             
             currentSearchedTopicDetail = details;
             
             document.getElementById('detail-topic-overview').innerText = details.overview || '';
             document.getElementById('detail-topic-sample').innerText = details.sampleContent || '';
+            if (impactBox) impactBox.innerText = details.hotImpact || '该热点将作为话题背景和开头钩子使用。';
+            if (newsBox) {
+                const results = details.webResults || [];
+                if (!results.length) {
+                    newsBox.innerHTML = '<div class="empty-state-mini"><p>没有拿到实时搜索结果。</p></div>';
+                } else {
+                    newsBox.innerHTML = results.map((item, i) => `
+                        <a class="topic-news-item" href="${UIController.escapeHtml(item.url || '#')}" target="_blank" rel="noopener noreferrer">
+                            <strong>${i + 1}. ${UIController.escapeHtml(item.title || '')}</strong>
+                            <span>${UIController.escapeHtml(item.source || '实时搜索')} ${item.publishedAt ? `｜${UIController.escapeHtml(item.publishedAt)}` : ''}</span>
+                        </a>
+                    `).join('');
+                }
+            }
         } catch (e) {
             document.getElementById('detail-topic-overview').innerText = '搜索失败！';
             document.getElementById('detail-topic-sample').innerText = e.message;
+            if (newsBox) newsBox.innerText = '联网搜索失败。';
+            if (impactBox) impactBox.innerText = '无法判断热点作用。';
         }
     },
 
@@ -702,6 +940,7 @@ export const UIController = {
         // Populate Step 2 manual fields
         document.getElementById('viral-title').value = currentSearchedTopicDetail.sampleTitle || topicTitle;
         document.getElementById('viral-content').value = currentSearchedTopicDetail.sampleContent || '';
+        UIController.applyTopicImpactToInsights(topicTitle, currentSearchedTopicDetail);
         
         // Switch back to manual tab to let user see it
         UIController.toggleViralMode('manual');
@@ -727,6 +966,7 @@ export const UIController = {
         document.getElementById('custom-topic').value = topicTitle;
         const displayEl = document.getElementById('display-custom-topic');
         if (displayEl) displayEl.innerText = topicTitle;
+        UIController.applyTopicImpactToInsights(topicTitle, currentSearchedTopicDetail);
 
         // Set the mode flag to trending to skip skeleton check
         viralMode = 'trending';
@@ -738,6 +978,25 @@ export const UIController = {
         setTimeout(() => {
             UIController.runFinalGeneration();
         }, 300);
+    },
+
+    applyTopicImpactToInsights: (topicTitle, detail) => {
+        const insightsEl = document.getElementById('custom-insights');
+        const hotImpactDisplay = document.getElementById('display-hot-impact');
+        if (hotImpactDisplay) {
+            hotImpactDisplay.innerText = detail.hotImpact || '该热点将作为话题背景和开头钩子使用。';
+        }
+        if (!insightsEl || !detail) return;
+        const webLines = (detail.webResults || []).slice(0, 3).map((item, i) => `${i + 1}. ${item.title}${item.source ? `｜${item.source}` : ''}`);
+        const block = [
+            `【选中热点】${topicTitle}`,
+            detail.hotImpact ? `【热点作用】${detail.hotImpact}` : '',
+            detail.overview ? `【实时背景】${detail.overview}` : '',
+            webLines.length ? `【搜索来源】\n${webLines.join('\n')}` : ''
+        ].filter(Boolean).join('\n');
+
+        const oldValue = insightsEl.value.trim();
+        insightsEl.value = oldValue ? `${oldValue}\n\n${block}` : block;
     },
 
 
@@ -773,18 +1032,18 @@ export const UIController = {
         }
     },
 
-    displayViralResults: () => {
+    displayViralResults: (options = {}) => {
         const skeleton = engine.viralSkeleton;
         document.getElementById('viral-loading').classList.add('hidden');
         document.getElementById('viral-results').classList.remove('hidden');
 
-        document.getElementById('sk-hook').innerText = skeleton.hook;
-        document.getElementById('sk-emotion').innerText = skeleton.emotion;
-        document.getElementById('sk-driver').innerText = skeleton.driver;
+        document.getElementById('sk-hook').innerText = skeleton.hook || '-';
+        document.getElementById('sk-emotion').innerText = skeleton.emotion || '-';
+        document.getElementById('sk-driver').innerText = skeleton.driver || '-';
 
         const list = document.getElementById('sk-structure');
         list.innerHTML = '';
-        skeleton.structure.forEach(s => {
+        (skeleton.structure || []).forEach(s => {
             const li = document.createElement('li');
             li.innerText = s; list.appendChild(li);
         });
@@ -797,11 +1056,15 @@ export const UIController = {
         }
 
         UIController.syncStep3Summary();
-        UIController.goToStep(3);
-        // Auto-run first generation to show a draft immediately
-        setTimeout(() => {
-            UIController.runFinalGeneration();
-        }, 300);
+        if (options.autoAdvance !== false) {
+            UIController.goToStep(3);
+        }
+        if (options.autoGenerate !== false) {
+            // Auto-run first generation to show a draft immediately
+            setTimeout(() => {
+                UIController.runFinalGeneration();
+            }, 300);
+        }
     },
 
     runFinalGeneration: async () => {

@@ -89,12 +89,96 @@ graph TD
 - **通信与计算:** 核心风格分析与提取步骤通过 Python 后端直接转发和保存至磁盘，提供极高的稳定度。
 
 ## 🚀 启动与运行
-1. 本项目配有定制的高性能后端。运行以下命令启动服务：
+1. 安装 Python 后端依赖：
    ```bash
-   python3 server.py
+   python -m pip install -r requirements.txt
    ```
-2. 浏览器访问：**`http://localhost:8010`**
-3. 首次进入请在“设置”面板中填入有效的 API Key 并保存，随后即可正常使用。
+2. 本项目配有定制的本地后端。运行以下命令启动服务：
+   ```bash
+   python server.py
+   ```
+3. 浏览器访问：**`http://localhost:8010`**
+4. 首次进入请在“设置”面板中填入有效的 API Key 并保存，随后即可正常使用。
+
+### Windows 一键安装/启动
+本仓库已经把 Skill A 依赖的两个开源项目源码放入 `third_party/`：
+
+```text
+third_party/MediaCrawler
+third_party/TrendRadar
+```
+
+首次下载后，在 PowerShell 中运行：
+
+```powershell
+.\setup_all.ps1
+.\start.ps1
+```
+
+然后打开：
+
+```text
+http://localhost:8010
+```
+
+如果 PowerShell 不允许执行脚本，可以临时执行：
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\setup_all.ps1
+.\start.ps1
+```
+
+## Skill A 本地增强入口
+第一步顶部的“一键 Skill A”会把本项目和两个外部工具连接起来：
+- **MediaCrawler**：用于提取小红书爆款帖子正文，也可从目标账号主页少量提取 1-3 篇帖子作为风格样本。
+- **TrendRadar**：用于读取热点库，并按目标赛道、爆款文本、账号样本做相关性筛选。
+
+运行时优先读取环境变量：
+```bash
+set MEDIACRAWLER_DIR=C:\path\to\MediaCrawler
+set TRENDRADAR_DIR=C:\path\to\TrendRadar
+```
+
+如果没有配置环境变量，后端会尝试读取项目内的：
+```text
+third_party/MediaCrawler
+third_party/TrendRadar
+```
+
+在本机开发环境中，后端也兼容当前桌面路径下已有的两个项目目录。
+
+### 首次使用小红书抓取
+MediaCrawler 使用浏览器登录态。首次抓取小红书时可能会弹出浏览器或二维码登录：
+
+1. 运行 `.\start.ps1`。
+2. 页面里输入小红书爆款链接，点击运行 Skill A。
+3. 如果弹出登录二维码，请用小红书扫码。
+4. 登录态会保存在本地运行目录中，不要上传到 GitHub。
+
+为了降低风险，Skill A 默认策略是：
+- 爆款帖子：抓正文。
+- 爆款评论：默认不抓；可勾选“少量抓取爆款一级评论”，最多抓少量一级评论。
+- 账号主页：可选，默认只抓 1-3 篇帖子作为风格样本。
+- 二级评论、批量主页大规模抓取：不启用。
+
+Skill A 的完整流程：
+1. 输入爆款笔记链接，或粘贴爆款兜底文本。
+2. 可选输入目标账号主页链接；不填则使用手动账号样本或基础人设。
+3. MediaCrawler 抽取爆款正文和少量账号样本。
+4. TrendRadar 读取热点候选，并按目标赛道/账号样本/爆款内容筛选相关热点。
+5. 大模型提炼账号风格指纹、爆款传播骨架和 3 个跨领域迁移方向。
+6. 用户选择一个迁移方向后，进入第三步生成与微调。
+
+## 上传注意事项
+请上传源码和配置说明，不要上传运行时生成的敏感或大文件：
+
+- 不要上传 `browser_data/`，里面可能包含登录态。
+- 不要上传 `data/` 和 `output/`，里面是爬取结果和热点运行结果。
+- 不要上传 `.venv/`。
+- 不要上传任何 API Key。
+
+本项目 `.gitignore` 已经默认排除了这些目录。
 
 ## 🛠 开发扩展
 如果你希望为该项目新增功能：
