@@ -26,7 +26,12 @@ from collections import Counter
 import aiofiles
 import jieba
 import matplotlib.pyplot as plt
-from wordcloud import WordCloud
+try:
+    from wordcloud import WordCloud
+    WORDCLOUD_IMPORT_ERROR = None
+except Exception as exc:
+    WordCloud = None
+    WORDCLOUD_IMPORT_ERROR = exc
 
 import config
 from tools import utils
@@ -65,6 +70,8 @@ class AsyncWordCloudGenerator:
         await self.generate_word_cloud(word_freq, save_words_prefix)
 
     async def generate_word_cloud(self, word_freq, save_words_prefix):
+        if WordCloud is None:
+            raise RuntimeError(f"wordcloud is unavailable: {WORDCLOUD_IMPORT_ERROR}")
         await plot_lock.acquire()
         top_20_word_freq = {word: freq for word, freq in
                             sorted(word_freq.items(), key=lambda item: item[1], reverse=True)[:20]}
