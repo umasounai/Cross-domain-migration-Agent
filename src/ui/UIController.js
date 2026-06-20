@@ -418,8 +418,8 @@ export const UIController = {
             commentLimit: 10
         };
 
-        if (!payload.viralUrl && !payload.manualViralText) {
-            alert('请至少填写爆款笔记链接，或粘贴爆款兜底文本。');
+        if (!payload.creatorUrl && !payload.manualHistory && !payload.viralUrl && !payload.manualViralText) {
+            alert('请至少填写账号主页/账号样本，或填写小红书仿写帖子链接/正文。');
             return;
         }
 
@@ -436,7 +436,7 @@ export const UIController = {
                 statusBox.classList.remove('hidden');
                 statusBox.innerHTML = `
                     <div class="skill-a-success">
-                        正在运行本地 Skill A：抓取、清洗、拆骨架、策划迁移方向...
+                        正在运行本地 Skill A：账号信息提取、热点搜索、小红书帖子结构分析...
                     </div>`;
             }
 
@@ -460,9 +460,9 @@ export const UIController = {
                 statusBox.innerHTML = `
                     <div class="skill-a-success">
                         <strong>Skill A 已完成。</strong>
-                        已把账号风格和爆款骨架写入主工作流。你可以点左侧第二步查看骨架和搜索热点，或在下方直接选择一个迁移方向。
+                        已把账号画像、热点候选和帖子结构写入主工作流。你可以点左侧第二步查看热点与结构分析，或在下方直接选择一个迁移方向。
                         <div class="skill-a-status-actions">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="goToStep(2)">查看第二步：爆款骨架与热点</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="goToStep(2)">查看第二步：热点与小红书帖子结构</button>
                         </div>
                     </div>`;
             }

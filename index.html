@@ -30,22 +30,22 @@
                 <div class="nav-item active" id="nav-step1" onclick="switchStep(1)">
                     <div class="nav-icon">1</div>
                     <div class="nav-label">
-                        <h4>账号风格指纹</h4>
-                        <p>分析用户专属人设</p>
+                        <h4>账号信息提取</h4>
+                        <p>小红书/公众号/知乎风格画像</p>
                     </div>
                 </div>
                 <div class="nav-item disabled" id="nav-step2" onclick="switchStep(2)">
                     <div class="nav-icon">2</div>
                     <div class="nav-label">
-                        <h4>爆款传播骨架</h4>
-                        <p>解构爆款行文节奏</p>
+                        <h4>热点与帖子提取</h4>
+                        <p>热点搜索+小红书帖子结构</p>
                     </div>
                 </div>
                 <div class="nav-item disabled" id="nav-step3" onclick="switchStep(3)">
                     <div class="nav-icon">3</div>
                     <div class="nav-label">
-                        <h4>生成与微调优化</h4>
-                        <p>直接生成并对话微调</p>
+                        <h4>成果展示与微调</h4>
+                        <p>生成结果并接受用户指令</p>
                     </div>
                 </div>
             </nav>
@@ -73,59 +73,59 @@
             <!-- Step 1 Pane: Style Fingerprint -->
             <section class="step-pane active" id="pane-step1">
                 <div class="pane-header">
-                    <h2>🧬 第一步：提取“风格指纹” (Style Fingerprint)</h2>
-                    <p>导入或输入您的账号历史笔记，分析并生成您专属的“人设、语气、表达习惯和表达结构”。</p>
+                    <h2>🧬 第一步：账号信息提取 (Account Profile)</h2>
+                    <p>先确定目标赛道，再从小红书主页、公众号检索、知乎/手动样本中提取账号人设、受众、语气和常用文章结构。</p>
                 </div>
 
                 <div class="card skill-a-panel">
                     <div class="card-header">
                         <div>
-                            <h3>一键 Skill A：本地爬取增强入口</h3>
-                            <p>爆款链接用于拆传播骨架，目标账号主页为可选项；不填账号链接时会使用手动账号样本或基础人设。</p>
+                            <h3>一键 Skill A：账号风格 + 热点/爆款串联入口</h3>
+                            <p>第一步优先提取账号信息；第二步再结合热点搜索和小红书仿写帖子拆结构。小红书账号样本默认优先选择主页可见互动热度更高的 3 篇。</p>
                         </div>
                     </div>
 
                     <div class="skill-a-grid">
                         <div class="form-group">
-                            <label for="skill-a-viral-url">爆款笔记链接</label>
-                            <input type="text" id="skill-a-viral-url" placeholder="粘贴小红书爆款笔记链接">
+                            <label for="skill-a-viral-url">第二步：小红书仿写帖子链接（可选）</label>
+                            <input type="text" id="skill-a-viral-url" placeholder="可选：粘贴小红书爆款/仿写帖子链接，用于结构分析">
                         </div>
                         <div class="form-group">
-                            <label for="skill-a-creator-url">目标账号主页链接（可选）</label>
-                            <input type="text" id="skill-a-creator-url" placeholder="可选：粘贴小红书账号主页链接，默认只抓 3 篇">
+                            <label for="skill-a-creator-url">第一步：小红书目标账号主页（可选）</label>
+                            <input type="text" id="skill-a-creator-url" placeholder="可选：粘贴小红书账号主页，默认选最热门 3 篇做风格样本">
                         </div>
                         <div class="form-group">
                             <label for="skill-a-target-domain">目标赛道</label>
                             <input type="text" id="skill-a-target-domain" value="旅游攻略/本地生活">
                         </div>
                         <div class="form-group">
-                            <label for="skill-a-desired-tone">期望语气</label>
+                            <label for="skill-a-desired-tone">账号期望语气/人设补充</label>
                             <input type="text" id="skill-a-desired-tone" value="真诚、具体、过来人视角，少一点空话，多一点避坑建议">
                         </div>
                     </div>
 
                     <div class="skill-a-grid skill-a-grid-secondary">
                         <div class="form-group">
-                            <label for="skill-a-manual-viral">爆款兜底文本</label>
-                            <textarea id="skill-a-manual-viral" rows="4" placeholder="链接失效或登录态异常时，使用这里粘贴的爆款文本继续跑。"></textarea>
+                            <label for="skill-a-manual-viral">第二步：仿写帖子兜底文本</label>
+                            <textarea id="skill-a-manual-viral" rows="4" placeholder="链接失效或登录态异常时，粘贴小红书帖子正文，继续做结构分析。"></textarea>
                         </div>
                         <div class="form-group">
-                            <label for="skill-a-manual-history">账号样本兜底文本</label>
-                            <textarea id="skill-a-manual-history" rows="4" placeholder="可选：主页抓取失败或不填账号链接时，可粘贴 1-3 篇账号历史内容。"></textarea>
+                            <label for="skill-a-manual-history">第一步：账号样本兜底文本</label>
+                            <textarea id="skill-a-manual-history" rows="4" placeholder="可选：主页抓取失败或不填账号链接时，粘贴 1-3 篇代表作；知乎样本也可以先贴在这里。"></textarea>
                         </div>
                     </div>
 
                     <div class="skill-a-actions">
                         <label class="inline-check" for="skill-a-run-trendradar">
                             <input type="checkbox" id="skill-a-run-trendradar" checked>
-                            <span>实时更新 TrendRadar 热点</span>
+                            <span>第二步：更新 TrendRadar 热点库（较慢，建议每日一次）</span>
                         </label>
                         <label class="inline-check" for="skill-a-fetch-comments">
                             <input type="checkbox" id="skill-a-fetch-comments">
-                            <span>少量抓取爆款一级评论</span>
+                            <span>第二步：少量抓取仿写帖子一级评论</span>
                         </label>
                         <label class="inline-field" for="skill-a-sample-count">
-                            <span>账号样本数</span>
+                            <span>热门账号样本数</span>
                             <select id="skill-a-sample-count">
                                 <option value="1">1 篇</option>
                                 <option value="2">2 篇</option>
@@ -133,7 +133,7 @@
                             </select>
                         </label>
                         <button class="btn btn-primary btn-glow" id="btn-run-skill-a" onclick="runSkillA()">
-                            运行 Skill A
+                            运行 Skill A 串联流程
                         </button>
                     </div>
 
@@ -306,18 +306,18 @@
             <!-- Step 2 Pane: Viral Skeleton -->
             <section class="step-pane" id="pane-step2">
                 <div class="pane-header">
-                    <h2>🦴 第二步：解构“爆款骨架” (Viral Skeleton)</h2>
-                    <p>输入其他领域的优质爆款文章。模型将剥离具体的行业词汇，仅提炼出其“核心钩子、叙事节奏和情绪递进脉络”。</p>
+                    <h2>🦴 第二步：热点搜索与小红书帖子结构分析</h2>
+                    <p>在账号画像基础上，搜索目标赛道相关热点，并提取小红书仿写帖子的 Hook、情绪递进、正文结构和互动引导。</p>
                 </div>
 
                 <div class="split-layout">
                     <!-- Left Inputs -->
                     <div class="input-card card">
                         <div class="card-header border-b-none">
-                            <h3>选择爆款来源</h3>
+                            <h3>选择热点或仿写帖子来源</h3>
                             <div class="input-mode-tabs">
-                                <button type="button" class="tab-btn active" id="tab-viral-manual" onclick="toggleViralMode('manual')">✍️ 手动粘贴</button>
-                                <button type="button" class="tab-btn" id="tab-viral-trending" onclick="toggleViralMode('trending')">🔥 账号热点话题</button>
+                                <button type="button" class="tab-btn active" id="tab-viral-manual" onclick="toggleViralMode('manual')">✍️ 小红书帖子/手动文本</button>
+                                <button type="button" class="tab-btn" id="tab-viral-trending" onclick="toggleViralMode('trending')">🔥 热点搜索</button>
                             </div>
                         </div>
 
@@ -345,10 +345,10 @@
                         <div id="fields-viral-trending" class="hidden">
                             <!-- 1. Hot Topic Recommendations -->
                             <div class="form-group">
-                                <label>🔥 账号相关热点话题推荐 (点击直接展示内容)</label>
+                                <label>🔥 目标赛道相关热点话题推荐 (点击直接展示内容)</label>
                                 <div id="viral-hot-topics-container" class="trending-topics-grid">
                                     <div class="empty-state-mini">
-                                        <p>请先在第一步中提取风格指纹以获得推荐</p>
+                                        <p>请先在第一步中完成账号信息提取以获得推荐</p>
                                     </div>
                                 </div>
                             </div>
@@ -445,8 +445,8 @@
             <!-- Step 3 Pane: Transfer Settings -->
             <section class="step-pane" id="pane-step3">
                 <div class="pane-header">
-                    <h2>🎯 第三步：自适应风格转化配置 (Style Adaptation & Rewrite Config)</h2>
-                    <p>根据第一步提取的本账号风格，将第二步选好的爆款帖子或热门话题，转化为符合您风格的公众号文章。</p>
+                    <h2>🎯 第三步：成果展示与用户指令微调</h2>
+                    <p>展示迁移后的成稿，并允许用户继续输入“更口语化、少一点标题党、加一个案例”等指令进行多轮微调。</p>
                 </div>
 
                 <div class="transfer-grid">

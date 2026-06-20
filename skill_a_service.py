@@ -307,7 +307,10 @@ class SkillAService:
         manual_viral_text = self.clean_text(manual_viral_text)
         self.viral_comments_text = ""
         if not post_url:
-            self.log("未提供爆款链接，使用手动爆款文本。")
+            if manual_viral_text:
+                self.log("未提供小红书仿写帖子链接，使用手动帖子文本做结构分析。")
+            else:
+                self.log("未提供小红书仿写帖子链接/文本，使用兜底样例维持后续结构分析流程。")
             self.source_info["viral"] = {
                 "mode": "manual",
                 "url": "",
@@ -370,12 +373,19 @@ class SkillAService:
             }
             return manual_history
 
-        self.log(f"正在从账号主页少量提取风格样本，最多 {max_notes} 篇。")
+        self.log(f"正在从账号主页提取风格样本，优先选择可见互动热度最高的 {max_notes} 篇。")
         try:
-            note_links = self._extract_profile_note_links(creator_url, max_notes)
+            note_candidates = self._extract_profile_note_candidates(creator_url, max_notes)
+            note_links = [item.get("url") for item in note_candidates if item.get("url")]
             if not note_links:
                 raise RuntimeError("主页可访问，但没有提取到可用帖子链接。")
-            self.log(f"主页帖子链接提取成功: {len(note_links)} 条。")
+            hot_summary = "；".join(
+                [
+                    f"{idx + 1}.热度{int(item.get('score') or 0)}"
+                    for idx, item in enumerate(note_candidates[:max_notes])
+                ]
+            )
+            self.log(f"主页热门帖子链接提取成功: {len(note_links)} 条。{hot_summary}")
             files, _comment_files = self._run_mediacrawler_detail(note_links, timeout=260, fetch_comments=False)
             samples = []
             seen = set()
@@ -399,6 +409,8 @@ class SkillAService:
                 "url": creator_url,
                 "sampleCount": len(samples),
                 "noteLinks": note_links,
+                "selectionStrategy": "top_visible_engagement",
+                "noteCandidates": note_candidates[:max_notes],
                 "contentLength": sum(len(s) for s in samples),
             }
             return "\n\n".join(samples)
@@ -414,13 +426,31 @@ class SkillAService:
             return manual_history
 
     def _extract_profile_note_links(self, creator_url, max_notes):
+        return [item.get("url") for item in self._extract_profile_note_candidates(creator_url, max_notes) if item.get("url")]
+
+    def _extract_profile_note_candidates(self, creator_url, max_notes):
         script = f"""
 import asyncio, json
+import re
 from pathlib import Path
 from playwright.async_api import async_playwright
 creator_url = {json.dumps(creator_url, ensure_ascii=False)}
 max_notes = {int(max_notes)}
 user_data_dir = Path("browser_data/xhs_user_data_dir").resolve()
+def parse_count(text):
+    text = str(text or '').replace(',', '').strip()
+    if not text:
+        return 0
+    match = re.search(r'(\\d+(?:\\.\\d+)?)\\s*([万wW千kK]?)', text)
+    if not match:
+        return 0
+    value = float(match.group(1))
+    unit = match.group(2).lower()
+    if unit in ('万', 'w'):
+        value *= 10000
+    elif unit in ('千', 'k'):
+        value *= 1000
+    return int(value)
 async def main():
     async with async_playwright() as p:
         ctx = await p.chromium.launch_persistent_context(
@@ -430,14 +460,48 @@ async def main():
         )
         page = await ctx.new_page()
         await page.goto(creator_url, wait_until="domcontentloaded", timeout=60000)
-        await page.wait_for_timeout(8000)
-        links = await page.evaluate('''(maxNotes) => {{
+        await page.wait_for_timeout(5000)
+        for _ in range(3):
+            await page.mouse.wheel(0, 900)
+            await page.wait_for_timeout(1200)
+        raw_items = await page.evaluate('''() => {{
             const anchors = Array.from(document.querySelectorAll('a[href*="/explore/"], a.cover[href]'));
-            const urls = anchors.map(a => a.href).filter(Boolean).filter(h => h.includes('/explore/'));
-            return Array.from(new Set(urls)).slice(0, maxNotes);
-        }}''', max_notes)
+            const rows = [];
+            for (const a of anchors) {{
+                const href = a.href || '';
+                if (!href.includes('/explore/')) continue;
+                const card = a.closest('section, div.note-item, div.feeds-page, div[class*="note"], div[class*="cover"], div') || a;
+                const text = (card && card.innerText ? card.innerText : a.innerText || '').trim();
+                const titleNode = card ? card.querySelector('[class*="title"], .title, span, p') : null;
+                rows.push({{
+                    url: href,
+                    title: titleNode ? (titleNode.innerText || '').trim() : '',
+                    text
+                }});
+            }}
+            const seen = new Set();
+            return rows.filter(item => {{
+                if (!item.url || seen.has(item.url)) return false;
+                seen.add(item.url);
+                return true;
+            }}).slice(0, Math.max(20, max_notes * 6));
+        }}''')
         await ctx.close()
-        print("__XHS_PROFILE_LINKS__" + json.dumps(links, ensure_ascii=False))
+        candidates = []
+        for idx, item in enumerate(raw_items):
+            text = item.get("text") or ""
+            nums = [parse_count(x) for x in re.findall(r'\\d+(?:\\.\\d+)?\\s*[万wW千kK]?', text)]
+            score = max(nums) if nums else 0
+            candidates.append({{
+                "url": item.get("url") or "",
+                "title": item.get("title") or "",
+                "score": score,
+                "visibleText": text[:120],
+                "originalIndex": idx
+            }})
+        candidates.sort(key=lambda x: (x["score"], -x["originalIndex"]), reverse=True)
+        selected = candidates[:max_notes]
+        print("__XHS_PROFILE_LINKS__" + json.dumps(selected, ensure_ascii=False))
 asyncio.run(main())
 """
         env = os.environ.copy()
@@ -457,7 +521,24 @@ asyncio.run(main())
         marker_line = next((line for line in result.stdout.splitlines() if line.startswith(marker)), "")
         if not marker_line:
             raise RuntimeError(f"未从主页提取到帖子链接。错误片段: {result.stderr[-260:]}")
-        return json.loads(marker_line[len(marker):])[:max_notes]
+        raw_items = json.loads(marker_line[len(marker):])
+        candidates = []
+        seen = set()
+        for idx, item in enumerate(raw_items):
+            if isinstance(item, str):
+                item = {"url": item, "score": 0, "originalIndex": idx}
+            url = str(item.get("url") or "").strip()
+            if not url or url in seen:
+                continue
+            seen.add(url)
+            candidates.append({
+                "url": url,
+                "title": item.get("title") or "",
+                "score": int(item.get("score") or 0),
+                "visibleText": item.get("visibleText") or "",
+                "originalIndex": int(item.get("originalIndex") or idx),
+            })
+        return candidates[:max_notes]
 
     def update_latest_trends(self):
         self.log("正在触发 TrendRadar 更新热点库。")
