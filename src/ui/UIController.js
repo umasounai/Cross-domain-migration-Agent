@@ -38,6 +38,7 @@ export const UIController = {
         window.copyFinalPost = UIController.copyFinalPost;
         window.closeSettingsModal = UIController.closeSettingsModal;
         window.createNewConfig = UIController.createNewConfig;
+        window.onProviderChange = UIController.onProviderChange;
         window.togglePasswordVisibility = UIController.togglePasswordVisibility;
         window.deleteConfig = UIController.deleteConfig;
         window.saveActiveConfig = UIController.saveActiveConfig;
@@ -56,6 +57,7 @@ export const UIController = {
         window.toggleArticleExpand = UIController.toggleArticleExpand;
         window.copyArticleText = UIController.copyArticleText;
         window.runSkillA = UIController.runSkillA;
+        window.runSkillAPostTrends = UIController.runSkillAPostTrends;
         window.selectSkillATopic = UIController.selectSkillATopic;
 
         // Auto sync local storage profiles to server
@@ -400,34 +402,27 @@ export const UIController = {
 
         const runBtn = document.getElementById('btn-run-skill-a');
         const statusBox = document.getElementById('skill-a-status');
-        const topicsBox = document.getElementById('skill-a-topic-options');
         const logsBox = document.getElementById('skill-a-logs');
         const sourceBox = document.getElementById('skill-a-source-summary');
-        const trendsBox = document.getElementById('skill-a-trend-insights');
+        const accountPreviewBox = document.getElementById('skill-a-account-preview');
 
         const payload = {
-            viralUrl: document.getElementById('skill-a-viral-url').value.trim(),
             creatorUrl: document.getElementById('skill-a-creator-url').value.trim(),
-            manualViralText: document.getElementById('skill-a-manual-viral').value.trim(),
             manualHistory: document.getElementById('skill-a-manual-history').value.trim(),
             targetDomain: document.getElementById('skill-a-target-domain').value.trim(),
             desiredTone: document.getElementById('skill-a-desired-tone').value.trim(),
-            creatorSampleCount: Number(document.getElementById('skill-a-sample-count').value || 3),
-            runTrendradar: document.getElementById('skill-a-run-trendradar').checked,
-            fetchComments: document.getElementById('skill-a-fetch-comments').checked,
-            commentLimit: 10
+            creatorSampleCount: 2
         };
 
-        if (!payload.creatorUrl && !payload.manualHistory && !payload.viralUrl && !payload.manualViralText) {
-            alert('请至少填写账号主页/账号样本，或填写小红书仿写帖子链接/正文。');
+        if (!payload.creatorUrl && !payload.manualHistory) {
+            alert('请填写账号主页链接，或粘贴 1-3 篇账号样本。');
             return;
         }
 
         try {
             if (runBtn) runBtn.disabled = true;
-            if (topicsBox) topicsBox.classList.add('hidden');
             if (sourceBox) sourceBox.classList.add('hidden');
-            if (trendsBox) trendsBox.classList.add('hidden');
+            if (accountPreviewBox) accountPreviewBox.classList.add('hidden');
             if (logsBox) {
                 logsBox.classList.remove('hidden');
                 logsBox.innerHTML = '';
@@ -436,31 +431,26 @@ export const UIController = {
                 statusBox.classList.remove('hidden');
                 statusBox.innerHTML = `
                     <div class="skill-a-success">
-                        正在运行本地 Skill A：账号信息提取、热点搜索、小红书帖子结构分析...
+                        正在运行 Skill A 第一步：提取账号信息与风格指纹...
                     </div>`;
             }
 
-            const result = await engine.runSkillA(payload);
+            const result = await engine.extractSkillAAccount(payload);
             lastSkillAResult = result;
             selectedPresetAccount = '';
-            selectedPresetViral = '';
-            viralMode = 'manual';
 
             document.getElementById('acc-niche').value = payload.targetDomain || '';
             document.getElementById('acc-posts').value = result.cleanInputs?.user_history_clean || payload.manualHistory || '';
-            document.getElementById('viral-title').value = 'Skill A 自动提取爆款';
-            document.getElementById('viral-content').value = result.cleanInputs?.viral_text_clean || payload.manualViralText || '';
 
             UIController.displayStyleResults({ autoAdvance: false, skipRecommendedTopics: true, autoSave: false });
-            UIController.displayViralResults({ autoAdvance: false, autoGenerate: false });
-            UIController.renderSkillAResult(result);
+            UIController.renderSkillAAccountResult(result);
             document.getElementById('nav-step2').classList.remove('disabled');
 
             if (statusBox) {
                 statusBox.innerHTML = `
                     <div class="skill-a-success">
-                        <strong>Skill A 已完成。</strong>
-                        已把账号画像、热点候选和帖子结构写入主工作流。你可以点左侧第二步查看热点与结构分析，或在下方直接选择一个迁移方向。
+                        <strong>账号信息提取完成。</strong>
+                        已把账号画像写入主工作流。请进入第二步提取小红书帖子与强相关热点。
                         <div class="skill-a-status-actions">
                             <button type="button" class="btn btn-secondary btn-sm" onclick="goToStep(2)">查看第二步：热点与小红书帖子结构</button>
                         </div>
@@ -509,8 +499,136 @@ export const UIController = {
         `).join('');
     },
 
-    renderSkillASourceSummary: (result) => {
-        const box = document.getElementById('skill-a-source-summary');
+    runSkillAPostTrends: async () => {
+        if (!UIController.checkApiKeyConfig()) return;
+
+        const runBtn = document.getElementById('btn-run-post-trends');
+        const statusBox = document.getElementById('skill-a-step2-status');
+        const logsBox = document.getElementById('skill-a-step2-logs');
+        const sourceBox = document.getElementById('skill-a-step2-source-summary');
+        const trendsBox = document.getElementById('skill-a-trend-insights');
+        const previewBox = document.getElementById('skill-a-post-preview');
+        const topicsBox = document.getElementById('skill-a-topic-options');
+
+        const payload = {
+            viralUrl: document.getElementById('skill-a-viral-url').value.trim(),
+            manualViralText: document.getElementById('skill-a-manual-viral').value.trim(),
+            manualHistory: document.getElementById('acc-posts').value.trim() || document.getElementById('skill-a-manual-history').value.trim(),
+            targetDomain: document.getElementById('skill-a-target-domain').value.trim() || document.getElementById('acc-niche').value.trim(),
+            desiredTone: document.getElementById('skill-a-desired-tone').value.trim(),
+            manualTrends: document.getElementById('skill-a-manual-trends')?.value.trim() || '',
+            runTrendradar: document.getElementById('skill-a-run-trendradar').checked,
+            fetchComments: document.getElementById('skill-a-fetch-comments').checked,
+            commentLimit: 10,
+            persona: lastSkillAResult?.persona || engine.accountStyleProfile?.rawSkillA || null,
+        };
+
+        if (!payload.viralUrl && !payload.manualViralText) {
+            alert('请填写小红书仿写帖子链接，或粘贴帖子正文。');
+            return;
+        }
+
+        try {
+            if (runBtn) runBtn.disabled = true;
+            [sourceBox, trendsBox, previewBox, topicsBox].forEach(el => el && el.classList.add('hidden'));
+            if (logsBox) {
+                logsBox.classList.remove('hidden');
+                logsBox.innerHTML = '';
+            }
+            if (statusBox) {
+                statusBox.classList.remove('hidden');
+                statusBox.innerHTML = '<div class="skill-a-success">正在运行 Skill A 第二步：提取小红书帖子、筛选目标赛道强相关热点...</div>';
+            }
+
+            const result = await engine.extractSkillAPostAndTrends(payload);
+            lastSkillAResult = {
+                ...(lastSkillAResult || {}),
+                ...result,
+                persona: lastSkillAResult?.persona || null,
+                profileForWorkflow: lastSkillAResult?.profileForWorkflow || null,
+            };
+            selectedPresetViral = '';
+            viralMode = 'manual';
+
+            document.getElementById('viral-title').value = 'Skill A 自动提取小红书帖子';
+            document.getElementById('viral-content').value = result.cleanInputs?.viral_text_clean || payload.manualViralText || '';
+
+            UIController.renderSkillAPostTrendResult(result);
+            UIController.displayViralResults({ autoAdvance: false, autoGenerate: false });
+            document.getElementById('nav-step3').classList.remove('disabled');
+
+            if (statusBox) {
+                const strongCount = (result.trendInsights?.recommended_items || []).length;
+                statusBox.innerHTML = `
+                    <div class="skill-a-success">
+                        <strong>第二步提取完成。</strong>
+                        已显示小红书帖子正文、爆款骨架和 ${strongCount} 条高/中相关热点；可继续选择下方迁移方向或进入第三步。
+                    </div>`;
+            }
+        } catch (e) {
+            if (statusBox) {
+                statusBox.innerHTML = `<div class="skill-a-error">第二步提取失败：${UIController.escapeHtml(e.message)}</div>`;
+            }
+        } finally {
+            if (runBtn) runBtn.disabled = false;
+        }
+    },
+
+    renderSkillAAccountResult: (result) => {
+        const logsBox = document.getElementById('skill-a-logs');
+        if (logsBox) {
+            logsBox.innerHTML = '';
+            (result.logs || []).forEach(log => {
+                const line = document.createElement('div');
+                line.className = 'log-line info';
+                line.innerText = log;
+                logsBox.appendChild(line);
+            });
+            logsBox.scrollTop = logsBox.scrollHeight;
+        }
+        UIController.renderSkillASourceSummary(result, 'skill-a-source-summary');
+        UIController.renderSkillAAccountPreview(result);
+    },
+
+    renderSkillAPostTrendResult: (result) => {
+        const logsBox = document.getElementById('skill-a-step2-logs');
+        if (logsBox) {
+            logsBox.innerHTML = '';
+            (result.logs || []).forEach(log => {
+                const line = document.createElement('div');
+                line.className = 'log-line info';
+                line.innerText = log;
+                logsBox.appendChild(line);
+            });
+            logsBox.scrollTop = logsBox.scrollHeight;
+        }
+
+        UIController.renderSkillASourceSummary(result, 'skill-a-step2-source-summary');
+        UIController.renderSkillAPostPreview(result);
+        UIController.renderSkillATrendInsights(result);
+        UIController.applySkillARecommendedTrend(result);
+
+        const container = document.getElementById('skill-a-topic-options');
+        if (!container) return;
+        const topics = result.topicOptions || [];
+        container.classList.remove('hidden');
+        if (!topics.length) {
+            container.innerHTML = '<div class="empty-state-mini"><p>已完成帖子和热点提取。当前没有返回可选迁移方向，可直接进入第三步手动生成。</p></div>';
+            return;
+        }
+
+        container.innerHTML = topics.map((topic, index) => `
+            <button type="button" class="skill-a-topic-card" onclick="selectSkillATopic(${index})">
+                <strong>${UIController.escapeHtml(topic.title_idea || `迁移方向 ${index + 1}`)}</strong>
+                <span>${UIController.escapeHtml(topic.target_reader || '')}</span>
+                <em>${UIController.escapeHtml(topic.migration_logic || '')}</em>
+                <small>${UIController.escapeHtml(topic.used_trend || '热点使用：未说明')}</small>
+            </button>
+        `).join('');
+    },
+
+    renderSkillASourceSummary: (result, boxId = 'skill-a-source-summary') => {
+        const box = document.getElementById(boxId);
         if (!box) return;
         const sourceInfo = result.sourceMeta?.sourceInfo || {};
         const viral = sourceInfo.viral || {};
@@ -519,14 +637,31 @@ export const UIController = {
 
         const viralModeMap = {
             mediacrawler: 'MediaCrawler 成功提取爆款笔记',
+            mediacrawler_cache: 'MediaCrawler 本次失败，命中同笔记缓存',
+            visible_note_page: '帖子页面可见文本兜底提取',
             manual: '使用手动爆款文本',
             fallback: '爆款抓取失败，使用兜底文本'
         };
         const creatorModeMap = {
             mediacrawler_profile: 'MediaCrawler 从账号主页少量提取样本',
+            profile_post_details: '账号主页帖子正文提取',
+            profile_hot_titles: '账号主页热门标题提取',
+            profile_body_failed: '账号主页正文提取失败，未使用标题兜底',
+            visible_note_pages: '帖子页面可见文本兜底提取',
+            profile_visible_text: '账号主页可见文本兜底提取',
             manual: '使用手动账号样本',
             fallback: '账号主页抓取失败，使用手动样本'
         };
+        const flowNotes = [];
+        if (creator.mode || result.profileForWorkflow) {
+            flowNotes.push('账号样本 → 风格指纹 → 第三步人设、语气、段落节奏');
+        }
+        if (viral.mode || result.skeletonForWorkflow) {
+            flowNotes.push('爆款帖子 → 传播骨架 → 第三步 Hook、情绪曲线、正文结构');
+        }
+        if (trends.displayCount || result.trendInsights?.items?.length) {
+            flowNotes.push('相关热点 → 迁移方向 → 第三步选题背景与案例素材');
+        }
 
         box.classList.remove('hidden');
         box.innerHTML = `
@@ -540,13 +675,117 @@ export const UIController = {
                 <div class="skill-a-source-item">
                     <b>目标账号</b>
                     <span>${UIController.escapeHtml(creatorModeMap[creator.mode] || creator.mode || '未记录')}</span>
-                    <small>样本数：${Number(creator.sampleCount || 0)} 篇；文本长度：${Number(creator.contentLength || 0)} 字</small>
+                    <small>样本数：${Number(creator.sampleCount || 0)} 篇；正文：${Number(creator.detailCount || 0)} 篇；文本长度：${Number(creator.contentLength || 0)} 字</small>
                 </div>
                 <div class="skill-a-source-item">
                     <b>热点弹药</b>
-                    <span>TrendRadar 相关性筛选</span>
-                    <small>候选：${Number(trends.candidateCount || 0)} 条；展示：${Number(trends.displayCount || 0)} 条；推荐：${Number(trends.recommendedCount || 0)} 条</small>
+                    <span>TrendRadar + 网页搜索/API 自动兜底筛选</span>
+                    <small>候选：${Number(trends.candidateCount || 0)} 条；网页：${Number(trends.webCandidateCount || 0)} 条；API：${Number(trends.apiCandidateCount || 0)} 条；备用：${Number(trends.domainFallbackCount || 0)} 条；展示：${Number(trends.displayCount || 0)} 条；推荐：${Number(trends.recommendedCount || 0)} 条</small>
                 </div>
+            </div>
+            ${flowNotes.length ? `<div class="skill-a-flow-note">${flowNotes.map(note => `<span>${UIController.escapeHtml(note)}</span>`).join('')}</div>` : ''}
+        `;
+    },
+
+    parseSkillAAccountSamples: (rawText) => {
+        const text = String(rawText || '').trim();
+        if (!text) return [];
+        const chunks = text
+            .split(/(?=【账号主页(?:帖子|热门|可见)样本\d+[^】]*】)/g)
+            .map(x => x.trim())
+            .filter(Boolean);
+        const sourceChunks = chunks.length ? chunks : [text];
+
+        return sourceChunks.map((chunk, index) => {
+            const labelMatch = chunk.match(/^【账号主页(?:帖子|热门|可见)样本\d+[^】]*】/);
+            const titleMatch = chunk.match(/【账号帖子标题】([^\n]+)/);
+            const bodyMatch = chunk.match(/【账号帖子正文】([\s\S]*)/);
+            let fallbackLines = chunk
+                .replace(/^【账号主页(?:帖子|热门|可见)样本\d+[^】]*】\s*/, '')
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean);
+            fallbackLines = fallbackLines.filter(line => !/^【账号帖子(?:标题|正文)】$/.test(line));
+
+            const title = titleMatch
+                ? titleMatch[1].trim()
+                : (fallbackLines.find(line => !line.startsWith('【')) || `账号样本 ${index + 1}`);
+            const body = bodyMatch
+                ? bodyMatch[1].trim()
+                : fallbackLines.filter(line => line !== title && !line.startsWith('【账号帖子标题】')).join('\n').trim();
+
+            return {
+                label: labelMatch ? labelMatch[0].replace(/[【】]/g, '') : `账号样本 ${index + 1}`,
+                title,
+                body
+            };
+        });
+    },
+
+    renderSkillAAccountSamples: (text) => {
+        const samples = UIController.parseSkillAAccountSamples(text);
+        if (!samples.length) {
+            return '<pre>未读取到账号样本文字。请检查登录态，或在兜底文本里粘贴 1-3 篇代表作。</pre>';
+        }
+        return `
+            <div class="skill-a-account-samples">
+                ${samples.map(sample => `
+                    <article class="skill-a-account-sample">
+                        <small>${UIController.escapeHtml(sample.label)}</small>
+                        <strong>${UIController.escapeHtml(sample.title || '未识别标题')}</strong>
+                        <pre>${UIController.escapeHtml(sample.body || '未识别正文，可能只提取到主页标题。')}</pre>
+                    </article>
+                `).join('')}
+            </div>
+        `;
+    },
+
+    renderSkillAAccountPreview: (result) => {
+        const box = document.getElementById('skill-a-account-preview');
+        if (!box) return;
+        const text = result.cleanInputs?.user_history_clean || '';
+        const persona = result.persona || {};
+        box.classList.remove('hidden');
+        box.innerHTML = `
+            <div class="skill-a-section-title">账号信息提取内容</div>
+            <div class="skill-a-preview-grid">
+                <div class="skill-a-preview-block">
+                    <b>账号样本标题与正文</b>
+                    ${UIController.renderSkillAAccountSamples(text)}
+                </div>
+                <div class="skill-a-preview-block">
+                    <b>风格指纹摘要</b>
+                    <p><strong>定位：</strong>${UIController.escapeHtml(persona.positioning || persona.domain || '-')}</p>
+                    <p><strong>语气：</strong>${UIController.escapeHtml(persona.tone || '-')}</p>
+                    <p><strong>标题习惯：</strong>${UIController.escapeHtml((persona.structure_fingerprint?.title_patterns || []).join('；') || '-')}</p>
+                    <p><strong>正文节奏：</strong>${UIController.escapeHtml(persona.structure_fingerprint?.paragraph_rhythm || '-')}</p>
+                </div>
+            </div>
+        `;
+    },
+
+    renderSkillAPostPreview: (result) => {
+        const box = document.getElementById('skill-a-post-preview');
+        if (!box) return;
+        const text = result.cleanInputs?.viral_text_clean || '';
+        const comments = result.cleanInputs?.viral_comments_clean || '';
+        const skeleton = result.viralSkeleton || {};
+        box.classList.remove('hidden');
+        box.innerHTML = `
+            <div class="skill-a-section-title">小红书帖子提取内容</div>
+            <div class="skill-a-preview-grid">
+                <div class="skill-a-preview-block">
+                    <b>帖子正文</b>
+                    <pre>${UIController.escapeHtml(text || '未读取到帖子正文。')}</pre>
+                </div>
+                <div class="skill-a-preview-block">
+                    <b>结构拆解</b>
+                    <p><strong>Hook：</strong>${UIController.escapeHtml(skeleton.hook || '-')}</p>
+                    <p><strong>核心冲突：</strong>${UIController.escapeHtml(skeleton.core_conflict || '-')}</p>
+                    <p><strong>爆款公式：</strong>${UIController.escapeHtml(skeleton.reusable_formula || '-')}</p>
+                    <p><strong>互动引导：</strong>${UIController.escapeHtml(skeleton.call_to_action || '-')}</p>
+                </div>
+                ${comments ? `<div class="skill-a-preview-block"><b>少量评论反馈</b><pre>${UIController.escapeHtml(comments)}</pre></div>` : ''}
             </div>
         `;
     },
@@ -558,9 +797,13 @@ export const UIController = {
         box.classList.remove('hidden');
 
         if (!items.length) {
+            const candidateCount = Number(result.trendInsights?.candidate_count || 0);
+            const webCount = Number(result.trendInsights?.web_candidate_count || 0);
+            const apiCount = Number(result.trendInsights?.api_candidate_count || 0);
+            const fallbackCount = Number(result.trendInsights?.domain_fallback_count || 0);
             box.innerHTML = `
                 <div class="skill-a-section-title">相关热点筛选</div>
-                <div class="empty-state-mini"><p>没有读取到热点候选；本次选题会避免硬蹭热点。</p></div>`;
+                <div class="empty-state-mini"><p>已检查 ${candidateCount} 条 TrendRadar/网页/API/备用话题候选，其中网页候选 ${webCount} 条、API 候选 ${apiCount} 条、备用话题 ${fallbackCount} 条；没有筛到强相关热点。本次生成会避免硬蹭热点。</p></div>`;
             return;
         }
 
@@ -574,12 +817,33 @@ export const UIController = {
                             <em>${UIController.escapeHtml(item.platformName || '')} #${Number(item.rank || 0)}</em>
                         </div>
                         <strong>${UIController.escapeHtml(item.title || '')}</strong>
+                        ${item.query ? `<div class="skill-a-trend-query">搜索词：${UIController.escapeHtml(item.query)}</div>` : ''}
+                        ${item.snippet ? `<p>${UIController.escapeHtml(item.snippet)}</p>` : ''}
                         <p>${UIController.escapeHtml(item.reason || '')}</p>
                         <small>${UIController.escapeHtml(item.usageSuggestion || '')}</small>
+                        ${item.url ? `<a href="${UIController.escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">查看来源</a>` : ''}
                     </div>
                 `).join('')}
             </div>
         `;
+    },
+
+    applySkillARecommendedTrend: (result) => {
+        const trend = result.trendInsights?.recommended_items?.[0];
+        if (!trend) return;
+        const hotImpactDisplay = document.getElementById('display-hot-impact');
+        if (hotImpactDisplay) {
+            hotImpactDisplay.innerText = `已选入最相关热点：“${trend.title}”。后续生成会把它作为开头钩子、现实背景或案例引子，但不强行改写成新闻解读。`;
+        }
+        const insightsEl = document.getElementById('custom-insights');
+        if (insightsEl && !insightsEl.value.trim()) {
+            insightsEl.value = [
+                `【选中热点】${trend.title}`,
+                trend.query ? `【搜索词】${trend.query}` : '',
+                trend.snippet ? `【热点摘要】${trend.snippet}` : '',
+                `【融入方式】${trend.usageSuggestion || '作为目标赛道相关背景，服务于爆款骨架和账号人设。'}`
+            ].filter(Boolean).join('\n');
+        }
     },
 
     selectSkillATopic: (index) => {

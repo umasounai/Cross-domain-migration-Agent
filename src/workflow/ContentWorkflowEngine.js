@@ -49,6 +49,18 @@ export class ContentWorkflowEngine {
         return result;
     }
 
+    async extractSkillAAccount(payload) {
+        const result = await SkillAService.extractAccount(payload);
+        _accountStyleProfile = result.profileForWorkflow || null;
+        return result;
+    }
+
+    async extractSkillAPostAndTrends(payload) {
+        const result = await SkillAService.extractPostAndTrends(payload);
+        _viralSkeleton = result.skeletonForWorkflow || null;
+        return result;
+    }
+
     async getHotTopicsForAccount() {
         return await TopicExplorer.getHotTopicsForAccount(this.accountStyleProfile);
     }

@@ -369,6 +369,59 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
                     "message": str(e)
                 }, ensure_ascii=False).encode('utf-8'))
 
+        elif parsed_url.path == '/api/skill-a/account':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            try:
+                data = json.loads(post_data.decode('utf-8'))
+                config = data.get('config', {})
+                payload = data.get('payload', {})
+
+                service = SkillAService(config=config)
+                result = service.extract_account_profile(payload)
+
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(result, ensure_ascii=False).encode('utf-8'))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "status": "error",
+                    "message": str(e)
+                }, ensure_ascii=False).encode('utf-8'))
+
+        elif parsed_url.path == '/api/skill-a/post-trends':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            try:
+                data = json.loads(post_data.decode('utf-8'))
+                config = data.get('config', {})
+                payload = data.get('payload', {})
+
+                service = SkillAService(config=config)
+                result = service.extract_post_and_trends(payload)
+                if hasattr(service, "_attach_recommended_trends_to_topics"):
+                    result["topicOptions"] = service._attach_recommended_trends_to_topics(
+                        result.get("topicOptions", []),
+                        result.get("trendInsights", {}).get("recommended_items", []),
+                    )
+
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(result, ensure_ascii=False).encode('utf-8'))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "status": "error",
+                    "message": str(e)
+                }, ensure_ascii=False).encode('utf-8'))
+
         elif parsed_url.path == '/api/search-topic-news':
             content_length = int(self.headers['Content-Length'])
             post_data = self.rfile.read(content_length)
@@ -596,11 +649,11 @@ import socket
 
 class ReuseAddrHTTPServer(http.server.HTTPServer):
     allow_reuse_address = True
-    address_family = socket.AF_INET6
+    address_family = socket.AF_INET
 
 if __name__ == '__main__':
     kill_process_on_port(PORT)
-    server_address = ('', PORT)
+    server_address = ('127.0.0.1', PORT)
     httpd = ReuseAddrHTTPServer(server_address, CustomHandler)
     print(f"Custom server running at http://localhost:{PORT}")
     httpd.serve_forever()

@@ -24,7 +24,7 @@
 SORT_TYPE = "popularity_descending"
 
 # Specify the note URL list, which must carry the xsec_token parameter
-XHS_SPECIFIED_NOTE_URL_LIST = ["https://www.xiaohongshu.com/explore/697439670000000022009eb0?xsec_token=ABmZoeoeRgCXgEAMdbLwdq394QgvXhm6hSe6E0hj_0zIw=&xsec_source=pc_user"]
+XHS_SPECIFIED_NOTE_URL_LIST = []
 
 # Specify the creator URL list, which needs to carry xsec_token and xsec_source parameters.
 
