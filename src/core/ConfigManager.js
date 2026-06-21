@@ -1,13 +1,5 @@
 const DEFAULT_CONFIGS = [
     {
-        id: 'mock-config',
-        name: '本地模拟器 (无需Key)',
-        provider: 'mock',
-        apiKey: '',
-        baseUrl: '',
-        modelName: 'Local-Simulation-Model'
-    },
-    {
         id: 'default-gemini',
         name: 'Google Gemini 默认',
         provider: 'gemini',
@@ -27,7 +19,7 @@ const DEFAULT_CONFIGS = [
 
 // Private internal state
 let _savedConfigs = [];
-let _activeConfigId = 'mock-config';
+let _activeConfigId = 'default-gemini';
 
 /**
  * ConfigManager
@@ -48,13 +40,20 @@ export const ConfigManager = {
             }
         } else {
             _savedConfigs = [...DEFAULT_CONFIGS];
+        }
+
+        // 迁移：移除已下线的本地模拟器（mock）配置
+        const hadMock = _savedConfigs.some(c => c.provider === 'mock' || c.id === 'mock-config');
+        _savedConfigs = _savedConfigs.filter(c => c.provider !== 'mock' && c.id !== 'mock-config');
+        if (!_savedConfigs.length) _savedConfigs = [...DEFAULT_CONFIGS];
+        if (!savedList || hadMock) {
             localStorage.setItem('xtrans_api_configs_list', JSON.stringify(_savedConfigs));
         }
 
         if (savedActiveId && _savedConfigs.some(c => c.id === savedActiveId)) {
             _activeConfigId = savedActiveId;
         } else {
-            _activeConfigId = 'mock-config';
+            _activeConfigId = _savedConfigs[0].id;
             localStorage.setItem('xtrans_active_config_id', _activeConfigId);
         }
         return _savedConfigs;
@@ -87,12 +86,12 @@ export const ConfigManager = {
     },
 
     deleteConfig: (id) => {
-        if (!id || id === 'mock-config') return false; // Cannot delete mock
+        if (!id || _savedConfigs.length <= 1) return false; // 至少保留一个配置
         _savedConfigs = _savedConfigs.filter(c => c.id !== id);
         localStorage.setItem('xtrans_api_configs_list', JSON.stringify(_savedConfigs));
 
         if (_activeConfigId === id) {
-            _activeConfigId = 'mock-config';
+            _activeConfigId = _savedConfigs[0].id;
             localStorage.setItem('xtrans_active_config_id', _activeConfigId);
         }
         return true;

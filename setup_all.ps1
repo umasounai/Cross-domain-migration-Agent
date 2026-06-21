@@ -9,13 +9,13 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 }
 
 Write-Host "Installing MediaCrawler dependencies..."
-Push-Location ".\third_party\MediaCrawler"
+Push-Location ".\content_crawling\media_crawler"
 uv sync
 uv run playwright install chromium
 Pop-Location
 
 Write-Host "Installing TrendRadar dependencies..."
-Push-Location ".\third_party\TrendRadar"
+Push-Location ".\trend_tracking\trend_radar"
 uv sync
 Pop-Location
 

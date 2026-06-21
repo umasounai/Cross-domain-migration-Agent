@@ -101,11 +101,11 @@ graph TD
 4. 首次进入请在“设置”面板中填入有效的 API Key 并保存，随后即可正常使用。
 
 ### Windows 一键安装/启动
-本仓库已经把 Skill A 依赖的两个开源项目源码放入 `third_party/`：
+本仓库已经按功能把 Skill A 依赖的外部运行源码放入两个目录：
 
 ```text
-third_party/MediaCrawler
-third_party/TrendRadar
+content_crawling/media_crawler
+trend_tracking/trend_radar
 ```
 
 首次下载后，在 PowerShell 中运行：
@@ -142,8 +142,8 @@ set TRENDRADAR_DIR=C:\path\to\TrendRadar
 
 如果没有配置环境变量，后端会尝试读取项目内的：
 ```text
-third_party/MediaCrawler
-third_party/TrendRadar
+content_crawling/media_crawler
+trend_tracking/trend_radar
 ```
 
 在本机开发环境中，后端也兼容当前桌面路径下已有的两个项目目录。

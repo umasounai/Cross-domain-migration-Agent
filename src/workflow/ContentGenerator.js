@@ -1,5 +1,7 @@
 import { LLMService } from '../core/LLMService.js';
 import { JsonUtils } from '../core/JsonUtils.js';
+import { ConfigManager } from '../core/ConfigManager.js';
+import { TopicExplorer } from './TopicExplorer.js';
 
 /**
  * ContentGenerator
@@ -19,6 +21,32 @@ export class ContentGenerator {
         const structureStr = Array.isArray(profile.structure)
             ? profile.structure.join(' -> ')
             : profile.structure || '';
+
+        // —— 联网取证（grounding），减少事实幻觉 ——
+        const provider = ConfigManager.getActiveConfig().provider;
+        const nativeSearch = LLMService.supportsNativeWebSearch(provider);
+        let groundingSection = '';
+        if (!nativeSearch && topic) {
+            // 原生不支持联网的厂商：先走后端搜索，把真实资料注入 prompt
+            try {
+                const bundle = await TopicExplorer.searchLiveNews(topic);
+                const items = bundle.items || [];
+                if (items.length) {
+                    groundingSection = `\n【联网检索到的事实参考（具体数据/型号/名称只能从这里取）】\n`
+                        + items.map((it, i) => `${i + 1}. ${it.title}｜${it.source || ''}｜${it.snippet || ''}`).join('\n')
+                        + '\n';
+                }
+            } catch (e) { /* 搜索失败则仅靠下方硬约束兜底 */ }
+        }
+
+        const factRule = nativeSearch
+            ? '需要任何具体事实（价格、配置参数、销量、时间、统计数字、人名、车型/产品型号等）时，必须先用联网搜索查证，并确保与检索到的真实信息一致。'
+            : '需要任何具体事实（价格、配置参数、销量、时间、统计数字、人名、车型/产品型号等）时，只能引用上面【联网检索到的事实参考】里的内容；其中没有的，一律不要写。';
+        const hardeningBlock = `【事实准确性铁律（最高优先级，必须遵守）】
+1. 严禁编造具体事实。${factRule}
+2. 没有可靠依据的具体数字宁可不写：改用定性描述（如"价格相近""差距不大"）或邀请读者补充，绝不杜撰。
+3. 爆款骨架/原帖只提供"选题方向与行文框架"，禁止照搬其中出现的具体品牌、产品、车型或案例（例如原帖里的某款车）；请围绕"我的目标话题"自行选取真实、贴切的对象。
+4. 若话题涉及对比/选购，请基于真实信息选取恰当的对比对象（如价格相近的不同品牌/国产与进口产品），不要沿用原帖里的具体例子。`;
 
         if (skeleton) {
             genSystem = "你是一个能够将爆款文章或热门话题转化为公众号文章的创意生成 Agent。你懂得将某种爆款的「行文骨架」嵌套在用户账号的「风格指纹」和「目标主题」里，并融入用户的个性化观点，生成一篇高质量的微信公众号文章。";
@@ -44,7 +72,9 @@ ${skeleton.structure.map((s, i) => `${i+1}. ${s}`).join('\n')}
 【我的目标主题/话题】
 - 新话题：${topic}
 - 语气修正微调：${toneOverride === 'default' ? '完全保持我的人设与语言特色' : toneOverride}
-${insightsSection}
+${insightsSection}${groundingSection}
+${hardeningBlock}
+
 撰写要求：
 1. 必须是一篇适合发布在微信公众号平台上的文章，字数适中，结构清晰。
 2. 严格遵循我的人设【语言特色】、【常用结构】、【读者互动】和【情绪价值】。
@@ -72,7 +102,9 @@ ${insightsSection}
 【我的目标主题/话题】
 - 话题：${topic}
 - 语气修正微调：${toneOverride === 'default' ? '完全保持我的人设与语言特色' : toneOverride}
-${insightsSection}
+${insightsSection}${groundingSection}
+${hardeningBlock}
+
 
 撰写要求：
 1. 必须是一篇适合发布在微信公众号平台上的文章，字数适中，结构清晰。
@@ -84,7 +116,16 @@ ${insightsSection}
 直接输出初稿正文，不要有任何多余的对话或解释文字。`;
         }
 
-        return await LLMService.callLLM(genPrompt, genSystem);
+        try {
+            return await LLMService.callLLM(genPrompt, genSystem, { webSearch: nativeSearch });
+        } catch (e) {
+            // 原生联网工具可能未开通/被拒：回退为普通生成（仍受事实铁律约束）
+            if (nativeSearch) {
+                console.warn('原生联网搜索调用失败，回退为不联网生成:', e.message);
+                return await LLMService.callLLM(genPrompt, genSystem, { webSearch: false });
+            }
+            throw e;
+        }
     }
 
     static async runSelfCritique(profile, skeleton, draftContent) {
@@ -113,6 +154,7 @@ ${insightsSection}
 "${draftContent}"
 
 列出3条针对AI初稿在博主公众号风格还原、语言特色、微信排版规范、人设契合度以及爆款骨架嵌套方面的批判性修改意见。
+特别检查：初稿是否出现了无可靠依据的具体数字/事实（价格、配置参数、销量、型号、日期等），或直接照搬了原帖/骨架里的具体案例（如某款车）；若有，其中一条意见必须明确指出并要求改为定性表述、留白或删除。
 请返回 JSON 格式：
 { "critiques": ["意见1", "意见2", "意见3"] }`;
         } else {
@@ -132,6 +174,7 @@ ${insightsSection}
 "${draftContent}"
 
 列出3条针对AI初稿在博主公众号风格还原、语言特色、微信排版规范以及人设契合度方面的批判性修改意见。
+特别检查：初稿是否出现了无可靠依据的具体数字/事实（价格、配置参数、销量、型号、日期等），或直接照搬了原帖/骨架里的具体案例（如某款车）；若有，其中一条意见必须明确指出并要求改为定性表述、留白或删除。
 请返回 JSON 格式：
 { "critiques": ["意见1", "意见2", "意见3"] }`;
         }
@@ -162,7 +205,8 @@ ${critiques.map((c, i) => `${i+1}. ${c}`).join('\n')}
 
 输出要求：
 1. 解决上述毛病，精修字句，确保文笔高度符合原人设的语言特色、视觉排版（段落留白、高亮或标点符号）以及互动套路。
-2. 严格添加一行小字标识“（本文部分行文结构经由 AI 辅助创作生成，仅作分享）”。`;
+2. 不要新增任何无依据的具体数字/事实；对没有把握的具体数据（价格、参数、销量、型号等）改为定性表述或删除，绝不杜撰。
+3. 严格添加一行小字标识“（本文部分行文结构经由 AI 辅助创作生成，仅作分享）”。`;
         return await LLMService.callLLM(polishPrompt, polishSystem);
     }
 

@@ -1,1 +1,4 @@
 beautifulsoup4>=4.15.0
+
+# 小红书签名库（与上游 MediaCrawler 一致；0.2.0 改了 build_payload_array 签名会不兼容，需钉 0.1.9）
+xhshow==0.1.9

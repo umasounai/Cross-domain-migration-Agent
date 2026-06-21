@@ -99,11 +99,20 @@ ${posts}
             }
         };
 
-        logStream(`正在启动微信公众号爬虫，目标账号/链接: "${accountName}"...`, 'info');
-        
+        const platformEl0 = document.getElementById('acc-platform');
+        const searchPlatform = platformEl0 ? platformEl0.value : 'wechat';
+        const isZhihu = searchPlatform === 'zhihu';
+        const scrapeEndpoint = isZhihu ? '/api/scrape-zhihu' : '/api/scrape-wechat';
+        const crawlerLabel = isZhihu ? '知乎' : '微信公众号';
+
+        logStream(`正在启动${crawlerLabel}爬虫，目标账号/链接: "${accountName}"...`, 'info');
+        if (isZhihu) {
+            logStream(`[提示] 首次抓取会弹出浏览器，请扫码登录知乎；登录态会被保存复用。`, 'info');
+        }
+
         let scrapeResult = null;
         try {
-            const res = await fetch('/api/scrape-wechat', {
+            const res = await fetch(scrapeEndpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ query: accountName })

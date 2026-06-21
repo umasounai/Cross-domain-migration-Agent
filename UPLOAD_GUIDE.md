@@ -35,10 +35,9 @@ git push -u origin main
 The repository should include:
 
 - main web app files
-- `skill_a_service.py`
-- `wechat_crawler.py`
-- `third_party/MediaCrawler`
-- `third_party/TrendRadar`
+- `backend/`
+- `content_crawling/media_crawler`
+- `trend_tracking/trend_radar`
 - `setup_all.ps1`
 - `start.ps1`
 - `requirements.txt`
@@ -58,8 +57,8 @@ The `.gitignore` excludes generated or sensitive runtime files:
 
 Before pushing, `git status` should not show files like:
 
-- `third_party/MediaCrawler/browser_data/...`
-- `third_party/MediaCrawler/data/...`
-- `third_party/TrendRadar/output/...`
+- `content_crawling/media_crawler/browser_data/...`
+- `content_crawling/media_crawler/data/...`
+- `trend_tracking/trend_radar/output/...`
 - `.venv/...`
 - `server_skill_a.log`

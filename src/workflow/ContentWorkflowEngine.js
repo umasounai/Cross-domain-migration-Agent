@@ -44,8 +44,12 @@ export class ContentWorkflowEngine {
 
     async runSkillA(payload) {
         const result = await SkillAService.run(payload);
-        _accountStyleProfile = result.profileForWorkflow || null;
-        _viralSkeleton = result.skeletonForWorkflow || null;
+        if (result.profileForWorkflow) {
+            _accountStyleProfile = result.profileForWorkflow;
+        }
+        if (result.skeletonForWorkflow) {
+            _viralSkeleton = result.skeletonForWorkflow;
+        }
         return result;
     }
 

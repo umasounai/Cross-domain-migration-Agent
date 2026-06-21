@@ -29,6 +29,7 @@ export const UIController = {
         window.switchStep = UIController.switchStep;
         window.goToStep = UIController.goToStep;
         window.toggleInputMode = UIController.toggleInputMode;
+        window.toggleAccountPlatform = UIController.toggleAccountPlatform;
         window.loadAccountPreset = UIController.loadAccountPreset;
         window.setSearchNichePreset = UIController.setSearchNichePreset;
         window.handleStyleAction = UIController.handleStyleAction;
@@ -45,6 +46,9 @@ export const UIController = {
         window.toggleViralMode = UIController.toggleViralMode;
         window.selectTrendingTopic = UIController.selectTrendingTopic;
         window.searchTrendingTopic = UIController.searchTrendingTopic;
+        window.refreshRecommendedTopics = UIController.refreshRecommendedTopics;
+        window.useCustomTopic = UIController.useCustomTopic;
+        window.goToHotTopics = UIController.goToHotTopics;
         window.importSearchedTopicToAnalyze = UIController.importSearchedTopicToAnalyze;
         window.saveCurrentProfile = UIController.saveCurrentProfile;
         window.loadSavedProfile = UIController.loadSavedProfile;
@@ -118,13 +122,9 @@ export const UIController = {
         document.getElementById('settings-model').value = config.modelName || '';
 
         const deleteBtn = document.getElementById('btn-delete-config');
-        if (config.id === 'mock-config') {
-            deleteBtn.disabled = true;
-            deleteBtn.style.opacity = '0.4';
-        } else {
-            deleteBtn.disabled = false;
-            deleteBtn.style.opacity = '1';
-        }
+        const isLastConfig = ConfigManager.getAllConfigs().length <= 1;
+        deleteBtn.disabled = isLastConfig;
+        deleteBtn.style.opacity = isLastConfig ? '0.4' : '1';
         UIController.onProviderChange();
     },
 
@@ -193,26 +193,20 @@ export const UIController = {
         const keyLabel = document.getElementById('label-key');
         const modelInput = document.getElementById('settings-model');
 
-        if (provider === 'mock') {
-            groupKey.classList.add('hidden');
-            groupUrl.classList.add('hidden');
-            groupModel.classList.add('hidden');
-        } else {
-            groupKey.classList.remove('hidden');
-            groupUrl.classList.remove('hidden');
-            groupModel.classList.remove('hidden');
+        groupKey.classList.remove('hidden');
+        groupUrl.classList.remove('hidden');
+        groupModel.classList.remove('hidden');
 
-            const placeholders = {
-                'gemini': ['Gemini API Key', 'gemini-2.5-flash'],
-                'openai': ['OpenAI API Key', 'gpt-4o-mini'],
-                'anthropic': ['Anthropic API Key', 'claude-3-5-sonnet-latest'],
-                'deepseek': ['DeepSeek API Key', 'deepseek-chat'],
-                'custom': ['API Key', 'custom-model-name']
-            };
-            if (placeholders[provider]) {
-                keyLabel.innerText = placeholders[provider][0];
-                modelInput.placeholder = placeholders[provider][1];
-            }
+        const placeholders = {
+            'gemini': ['Gemini API Key', 'gemini-2.5-flash'],
+            'openai': ['OpenAI API Key', 'gpt-4o-mini'],
+            'anthropic': ['Anthropic API Key', 'claude-3-5-sonnet-latest'],
+            'deepseek': ['DeepSeek API Key', 'deepseek-chat'],
+            'custom': ['API Key', 'custom-model-name']
+        };
+        if (placeholders[provider]) {
+            keyLabel.innerText = placeholders[provider][0];
+            modelInput.placeholder = placeholders[provider][1];
         }
     },
 
@@ -230,12 +224,8 @@ export const UIController = {
     updateProviderStatusText: () => {
         const txt = document.getElementById('current-provider-txt');
         const active = ConfigManager.getActiveConfig();
-        if (active.provider === 'mock') {
-            txt.innerText = 'Local Simulator (无需 API Key)';
-        } else {
-            const provMap = { gemini: 'Google Gemini', openai: 'OpenAI (ChatGPT)', anthropic: 'Anthropic (Claude)', deepseek: 'DeepSeek', custom: 'Custom OpenAI' };
-            txt.innerText = `${active.name} [${provMap[active.provider]}] (${active.modelName || '默认模型'})`;
-        }
+        const provMap = { gemini: 'Google Gemini', openai: 'OpenAI (ChatGPT)', anthropic: 'Anthropic (Claude)', deepseek: 'DeepSeek', custom: 'Custom OpenAI' };
+        txt.innerText = `${active.name} [${provMap[active.provider] || active.provider}] (${active.modelName || '默认模型'})`;
     },
 
     // --- Navigation ---
@@ -267,8 +257,7 @@ export const UIController = {
         selectedPresetViral = type;
         const data = PromptLibrary.getViralPreset(type);
         if (data) {
-            document.getElementById('viral-title').value = data.title;
-            document.getElementById('viral-content').value = data.content;
+            document.getElementById('viral-content').value = [data.title, data.content].filter(Boolean).join('\n\n');
         }
     },
 
@@ -277,7 +266,8 @@ export const UIController = {
     syncStep3Summary: () => {
         const profile = engine.accountStyleProfile;
         const skeleton = engine.viralSkeleton;
-        document.getElementById('summary-persona').innerText = profile ? profile.persona : '未提取';
+        const personaEl = document.getElementById('summary-persona');
+        if (personaEl) personaEl.innerText = profile ? profile.persona : '未提取';
 
         let skeletonText = '未提取';
         if (viralMode === 'trending') {
@@ -285,8 +275,10 @@ export const UIController = {
         } else if (skeleton) {
             skeletonText = `解构自: ${selectedPresetViral || '自定义爆款'}`;
         }
-        document.getElementById('summary-skeleton').innerText = skeletonText;
-        document.getElementById('summary-topic').innerText = document.getElementById('custom-topic').value || '未指定';
+        const skeletonEl = document.getElementById('summary-skeleton');
+        if (skeletonEl) skeletonEl.innerText = skeletonText;
+        const topicEl = document.getElementById('summary-topic');
+        if (topicEl) topicEl.innerText = document.getElementById('custom-topic').value || '未指定';
     },
 
     // --- Toast & Typewriter ---
@@ -330,51 +322,63 @@ export const UIController = {
     // --- Search & Logic UI bindings ---
     toggleInputMode: (mode) => {
         searchMode = mode;
-        const btnManual = document.getElementById('tab-mode-manual');
-        const btnSearch = document.getElementById('tab-mode-search');
+        const btnAccount = document.getElementById('tab-mode-account');
         const btnSaved = document.getElementById('tab-mode-saved');
-        const fieldsManual = document.getElementById('fields-mode-manual');
-        const fieldsSearch = document.getElementById('fields-mode-search');
+        const fieldsAccount = document.getElementById('fields-mode-account');
         const fieldsSaved = document.getElementById('fields-mode-saved');
         const btnAnalyze = document.getElementById('btn-analyze-style');
 
         document.getElementById('search-logs-box').classList.add('hidden');
 
         // Reset active tab button classes
-        btnManual.classList.remove('active');
-        btnSearch.classList.remove('active');
+        if (btnAccount) btnAccount.classList.remove('active');
         if (btnSaved) btnSaved.classList.remove('active');
 
         // Hide all fields
-        fieldsManual.classList.add('hidden');
-        fieldsSearch.classList.add('hidden');
+        if (fieldsAccount) fieldsAccount.classList.add('hidden');
         if (fieldsSaved) fieldsSaved.classList.add('hidden');
 
-        if (mode === 'manual') {
-            btnManual.classList.add('active');
-            fieldsManual.classList.remove('hidden');
-            if (btnAnalyze) {
-                btnAnalyze.classList.remove('hidden');
-                const btnIcon = document.getElementById('btn-analyze-icon');
-                const btnText = document.getElementById('btn-analyze-text');
-                if (btnIcon) btnIcon.innerText = '✨';
-                if (btnText) btnText.innerText = '提取风格指纹';
-            }
-        } else if (mode === 'search') {
-            btnSearch.classList.add('active');
-            fieldsSearch.classList.remove('hidden');
-            if (btnAnalyze) {
-                btnAnalyze.classList.remove('hidden');
-                const btnIcon = document.getElementById('btn-analyze-icon');
-                const btnText = document.getElementById('btn-analyze-text');
-                if (btnIcon) btnIcon.innerText = '🔍';
-                if (btnText) btnText.innerText = '搜索并提取风格指纹';
-            }
-        } else if (mode === 'saved') {
+        if (mode === 'saved') {
             if (btnSaved) btnSaved.classList.add('active');
             if (fieldsSaved) fieldsSaved.classList.remove('hidden');
             if (btnAnalyze) btnAnalyze.classList.add('hidden');
             UIController.renderSavedProfilesList();
+        } else {
+            // 'account' (default): pick platform, then analyze by link or representative posts
+            if (btnAccount) btnAccount.classList.add('active');
+            if (fieldsAccount) fieldsAccount.classList.remove('hidden');
+            const platform = document.getElementById('acc-platform')?.value || 'wechat';
+            UIController.toggleAccountPlatform(platform);
+        }
+    },
+
+    toggleAccountPlatform: (platform) => {
+        const panelWechat = document.getElementById('platform-panel-wechat');
+        const panelXhs = document.getElementById('platform-panel-xiaohongshu');
+        const panelZhihu = document.getElementById('platform-panel-zhihu');
+        const manualBlock = document.getElementById('manual-posts-block');
+        const btnAnalyze = document.getElementById('btn-analyze-style');
+        const btnIcon = document.getElementById('btn-analyze-icon');
+        const btnText = document.getElementById('btn-analyze-text');
+        const logsBox = document.getElementById('search-logs-box');
+
+        if (panelWechat) panelWechat.classList.toggle('hidden', platform !== 'wechat');
+        if (panelXhs) panelXhs.classList.toggle('hidden', platform !== 'xiaohongshu');
+        if (panelZhihu) panelZhihu.classList.toggle('hidden', platform !== 'zhihu');
+        if (logsBox) logsBox.classList.add('hidden');
+
+        if (platform === 'xiaohongshu') {
+            // 小红书走自带的「提取账号风格」按钮（含主页链接 + 手动样本），隐藏通用入口
+            if (manualBlock) manualBlock.classList.add('hidden');
+            if (btnAnalyze) btnAnalyze.classList.add('hidden');
+        } else {
+            // 公众号 / 知乎：可填链接，也可在下方用代表帖子分析
+            if (manualBlock) manualBlock.classList.remove('hidden');
+            if (btnAnalyze) {
+                btnAnalyze.classList.remove('hidden');
+                if (btnIcon) btnIcon.innerText = '✨';
+                if (btnText) btnText.innerText = '提取风格指纹';
+            }
         }
     },
 
@@ -400,34 +404,26 @@ export const UIController = {
 
         const runBtn = document.getElementById('btn-run-skill-a');
         const statusBox = document.getElementById('skill-a-status');
-        const topicsBox = document.getElementById('skill-a-topic-options');
         const logsBox = document.getElementById('skill-a-logs');
         const sourceBox = document.getElementById('skill-a-source-summary');
-        const trendsBox = document.getElementById('skill-a-trend-insights');
 
         const payload = {
-            viralUrl: document.getElementById('skill-a-viral-url').value.trim(),
-            creatorUrl: document.getElementById('skill-a-creator-url').value.trim(),
-            manualViralText: document.getElementById('skill-a-manual-viral').value.trim(),
-            manualHistory: document.getElementById('skill-a-manual-history').value.trim(),
-            targetDomain: document.getElementById('skill-a-target-domain').value.trim(),
-            desiredTone: document.getElementById('skill-a-desired-tone').value.trim(),
-            creatorSampleCount: Number(document.getElementById('skill-a-sample-count').value || 3),
-            runTrendradar: document.getElementById('skill-a-run-trendradar').checked,
-            fetchComments: document.getElementById('skill-a-fetch-comments').checked,
-            commentLimit: 10
+            mode: 'account_profile',
+            creatorUrl: document.getElementById('skill-a-creator-url')?.value.trim() || '',
+            manualHistory: document.getElementById('skill-a-manual-history')?.value.trim() || '',
+            targetDomain: document.getElementById('skill-a-target-domain')?.value.trim() || '',
+            desiredTone: document.getElementById('skill-a-desired-tone')?.value.trim() || '',
+            creatorSampleCount: Number(document.getElementById('skill-a-sample-count')?.value || 3)
         };
 
-        if (!payload.viralUrl && !payload.manualViralText) {
-            alert('请至少填写爆款笔记链接，或粘贴爆款兜底文本。');
+        if (!payload.creatorUrl && !payload.manualHistory) {
+            alert('请填写目标账号主页链接，或粘贴手动账号样本。');
             return;
         }
 
         try {
             if (runBtn) runBtn.disabled = true;
-            if (topicsBox) topicsBox.classList.add('hidden');
             if (sourceBox) sourceBox.classList.add('hidden');
-            if (trendsBox) trendsBox.classList.add('hidden');
             if (logsBox) {
                 logsBox.classList.remove('hidden');
                 logsBox.innerHTML = '';
@@ -436,33 +432,28 @@ export const UIController = {
                 statusBox.classList.remove('hidden');
                 statusBox.innerHTML = `
                     <div class="skill-a-success">
-                        正在运行本地 Skill A：抓取、清洗、拆骨架、策划迁移方向...
+                        正在提取小红书账号风格：如弹出浏览器登录页，请完成登录；系统最多会等待 10 分钟。
                     </div>`;
             }
 
             const result = await engine.runSkillA(payload);
             lastSkillAResult = result;
             selectedPresetAccount = '';
-            selectedPresetViral = '';
-            viralMode = 'manual';
 
             document.getElementById('acc-niche').value = payload.targetDomain || '';
             document.getElementById('acc-posts').value = result.cleanInputs?.user_history_clean || payload.manualHistory || '';
-            document.getElementById('viral-title').value = 'Skill A 自动提取爆款';
-            document.getElementById('viral-content').value = result.cleanInputs?.viral_text_clean || payload.manualViralText || '';
 
             UIController.displayStyleResults({ autoAdvance: false, skipRecommendedTopics: true, autoSave: false });
-            UIController.displayViralResults({ autoAdvance: false, autoGenerate: false });
             UIController.renderSkillAResult(result);
             document.getElementById('nav-step2').classList.remove('disabled');
 
             if (statusBox) {
                 statusBox.innerHTML = `
                     <div class="skill-a-success">
-                        <strong>Skill A 已完成。</strong>
-                        已把账号风格和爆款骨架写入主工作流。你可以点左侧第二步查看骨架和搜索热点，或在下方直接选择一个迁移方向。
+                        <strong>账号风格提取完成。</strong>
+                        已把账号风格指纹写入主工作流。下一步再添加爆款链接或正文，拆解要仿写的帖子结构。
                         <div class="skill-a-status-actions">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="goToStep(2)">查看第二步：爆款骨架与热点</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="goToStep(2)">进入第二步：爆款骨架与热点</button>
                         </div>
                     </div>`;
             }
@@ -490,7 +481,9 @@ export const UIController = {
 
         const container = document.getElementById('skill-a-topic-options');
         UIController.renderSkillASourceSummary(result);
-        UIController.renderSkillATrendInsights(result);
+        if (result.mode !== 'account_profile') {
+            UIController.renderSkillATrendInsights(result);
+        }
         if (!container) return;
         const topics = result.topicOptions || [];
         container.classList.remove('hidden');
@@ -520,33 +513,39 @@ export const UIController = {
         const viralModeMap = {
             mediacrawler: 'MediaCrawler 成功提取爆款笔记',
             manual: '使用手动爆款文本',
-            fallback: '爆款抓取失败，使用兜底文本'
+            fallback: '爆款抓取失败，使用手动爆款文本'
         };
         const creatorModeMap = {
             mediacrawler_profile: 'MediaCrawler 从账号主页少量提取样本',
+            playwright_profile: '已登录浏览器从账号主页提取样本',
             manual: '使用手动账号样本',
             fallback: '账号主页抓取失败，使用手动样本'
         };
+
+        const viralHtml = viral.mode ? `
+                <div class="skill-a-source-item">
+                    <b>爆款帖子</b>
+                    <span>${UIController.escapeHtml(viralModeMap[viral.mode] || viral.mode || '未记录')}</span>
+                    <small>文本长度：${Number(viral.contentLength || 0)} 字；一级评论：${viral.commentEnabled ? `${Number(viral.commentCount || 0)} 条` : '未抓取'}</small>
+                </div>` : '';
+        const trendsHtml = trends.mode ? `
+                <div class="skill-a-source-item">
+                    <b>热点弹药</b>
+                    <span>TrendRadar 相关性筛选</span>
+                    <small>候选：${Number(trends.candidateCount || 0)} 条；展示：${Number(trends.displayCount || 0)} 条；推荐：${Number(trends.recommendedCount || 0)} 条</small>
+                </div>` : '';
 
         box.classList.remove('hidden');
         box.innerHTML = `
             <div class="skill-a-section-title">提取来源摘要</div>
             <div class="skill-a-source-grid">
-                <div class="skill-a-source-item">
-                    <b>爆款帖子</b>
-                    <span>${UIController.escapeHtml(viralModeMap[viral.mode] || viral.mode || '未记录')}</span>
-                    <small>文本长度：${Number(viral.contentLength || 0)} 字；一级评论：${viral.commentEnabled ? `${Number(viral.commentCount || 0)} 条` : '未抓取'}</small>
-                </div>
+                ${viralHtml}
                 <div class="skill-a-source-item">
                     <b>目标账号</b>
                     <span>${UIController.escapeHtml(creatorModeMap[creator.mode] || creator.mode || '未记录')}</span>
                     <small>样本数：${Number(creator.sampleCount || 0)} 篇；文本长度：${Number(creator.contentLength || 0)} 字</small>
                 </div>
-                <div class="skill-a-source-item">
-                    <b>热点弹药</b>
-                    <span>TrendRadar 相关性筛选</span>
-                    <small>候选：${Number(trends.candidateCount || 0)} 条；展示：${Number(trends.displayCount || 0)} 条；推荐：${Number(trends.recommendedCount || 0)} 条</small>
-                </div>
+                ${trendsHtml}
             </div>
         `;
     },
@@ -592,7 +591,7 @@ export const UIController = {
         if (displayEl) displayEl.innerText = selectedTitle;
         const hotImpactDisplay = document.getElementById('display-hot-impact');
         if (hotImpactDisplay) {
-            hotImpactDisplay.innerText = topic.used_trend && !topic.used_trend.includes('未使用')
+            hotImpactDisplay.value = topic.used_trend && !topic.used_trend.includes('未使用')
                 ? `本次会把“${topic.used_trend}”作为选题背景或现实案例使用。`
                 : '本方向未强行使用热点，生成时以爆款骨架和账号痛点为主。';
         }
@@ -612,82 +611,33 @@ export const UIController = {
 
     handleStyleAction: async () => {
         if (!UIController.checkApiKeyConfig()) return;
+        const platform = document.getElementById('acc-platform')?.value || 'wechat';
+        const searchNameId = platform === 'zhihu' ? 'acc-search-name-zhihu' : 'acc-search-name';
+        const link = document.getElementById(searchNameId)?.value.trim() || '';
+        const niche = document.getElementById('acc-niche')?.value.trim() || '';
+        const posts = document.getElementById('acc-posts')?.value.trim() || '';
+
+        if (!link && !posts) {
+            alert('请填写账号链接 / 名称，或在下方粘贴代表帖子。');
+            return;
+        }
+
         document.getElementById('style-empty').classList.add('hidden');
         document.getElementById('style-loading').classList.remove('hidden');
         document.getElementById('style-results').classList.add('hidden');
 
         try {
-            if (ConfigManager.getActiveConfig().provider === 'mock') {
-                if (searchMode === 'search') {
-                    const name = document.getElementById('acc-search-name').value.trim() || '未命名公众号';
-                    const logsBox = document.getElementById('search-logs-box');
-                    logsBox.classList.remove('hidden');
-                    logsBox.innerHTML = '';
-                    
-                    UIController.addSearchLog(`正在启动模拟微信公众号爬虫，目标账号/链接: "${name}"...`, 'info');
-                    setTimeout(() => UIController.addSearchLog(`[模拟] 成功连接搜狗微信搜索服务器，开始翻页检索（第1页和第2页）...`, 'success'), 200);
-                    setTimeout(() => UIController.addSearchLog(`[模拟] 发现 12 篇相关推文，开始解密文章直连并进行元数据提取...`, 'info'), 400);
-                    setTimeout(() => UIController.addSearchLog(`- [清单] 《避坑！买新手机最容易交的 3 个智商税》 (发布于 2026-05-18)`, 'success'), 600);
-                    setTimeout(() => UIController.addSearchLog(`- [问答] 《千元机和旗舰机差的究竟是什么？到底能不能打？》 (发布于 2026-06-01)`, 'success'), 800);
-                    setTimeout(() => UIController.addSearchLog(`- [剧情] 《折叠屏真的值得买吗？用完三个月我哭了》 (发布于 2026-06-05)`, 'success'), 1000);
-                    setTimeout(() => UIController.addSearchLog(`[分析] 抓取样本特征分布: 清单: 4篇, 问答: 5篇, 剧情: 3篇。总字数: 14500 字。`, 'info'), 1200);
-                    setTimeout(() => {
-                        UIController.addSearchLog(`[分析] 开始分析推文并进行十维度风格指纹提炼...`, 'info');
-                        const type = selectedPresetAccount || 'career';
-                        const presetProfile = JSON.parse(JSON.stringify(PromptLibrary.getAccountPreset(type).profile));
-                        presetProfile.articles = [
-                            {
-                                title: "避坑！买新手机最容易交的 3 个智商税",
-                                content: "买新手机不要只看参数！很多商家会隐瞒这三个致命缺点：第一，屏幕护眼频闪；第二，单通道WiFi延迟；第三，塑料中框散热差。今天我们就来拆穿这些消费陷阱，防止被忽悠...",
-                                publish_time: "2026-05-18 10:24:12",
-                                likes: "8.4k",
-                                comments: "1.2k",
-                                favorites: "3.5k",
-                                format: "清单"
-                            },
-                            {
-                                title: "千元机和旗舰机差的究竟是什么？到底能不能打？",
-                                content: "小王今天问我：‘波哥，千元机和五千块的旗舰机，用起来真的有那么大差别吗？’ 答案是：平时刷网页微信可能差不太多，但在三个极端场景下，旗舰机是碾压级的。第一是高负载游戏；第二是暗光拍照；第三是振动马达和双扬声器的细节体验...",
-                                publish_time: "2026-06-01 12:15:30",
-                                likes: "12k",
-                                comments: "3.1k",
-                                favorites: "5.2k",
-                                format: "问答"
-                            },
-                            {
-                                title: "折叠屏真的值得买吗？用完三个月我哭了",
-                                content: "老婆说：‘老公，我想买个折叠屏手机，拍照好看，屏幕又大。’ 我二话没说给她买了一个。结果三个月后，我们两个都坐在沙发上哭了。折叠屏的膜容易起泡，转轴有时候会有沙沙的声音，售后换一次屏幕要两千多。折叠屏的痛，只有用过的人才知道...",
-                                publish_time: "2026-06-05 19:40:00",
-                                likes: "15k",
-                                comments: "4.8k",
-                                favorites: "6.9k",
-                                format: "剧情"
-                            }
-                        ];
-                        engine.setAccountStyleProfile(presetProfile);
-                        UIController.displayStyleResults();
-                    }, 1400);
-                } else {
-                    setTimeout(() => {
-                        const type = selectedPresetAccount || 'career';
-                        engine.setAccountStyleProfile(PromptLibrary.getAccountPreset(type).profile);
-                        UIController.displayStyleResults();
-                    }, 1500);
-                }
+            if (link) {
+                // 通过链接 / 账号名分析
+                const logsBox = document.getElementById('search-logs-box');
+                logsBox.classList.remove('hidden');
+                logsBox.innerHTML = '';
+                await engine.extractStyleFromSearch(link);
             } else {
-                if (searchMode === 'manual') {
-                    const niche = document.getElementById('acc-niche').value.trim();
-                    const posts = document.getElementById('acc-posts').value.trim();
-                    await engine.extractStyle(niche, posts);
-                } else {
-                    const name = document.getElementById('acc-search-name').value.trim();
-                    const logsBox = document.getElementById('search-logs-box');
-                    logsBox.classList.remove('hidden');
-                    logsBox.innerHTML = '';
-                    await engine.extractStyleFromSearch(name);
-                }
-                UIController.displayStyleResults();
+                // 通过代表帖子分析
+                await engine.extractStyle(niche, posts);
             }
+            UIController.displayStyleResults();
         } catch (e) {
             alert(`提取失败: ${e.message}`);
             document.getElementById('style-empty').classList.remove('hidden');
@@ -782,7 +732,7 @@ export const UIController = {
         // Update target niche display in Step 3
         const targetNicheDisplay = document.getElementById('display-target-niche');
         if (targetNicheDisplay) {
-            targetNicheDisplay.innerText = profile.positioning || profile.account_positioning || '-';
+            targetNicheDisplay.value = profile.positioning || profile.account_positioning || '';
         }
 
         // Proactively load recommended topics for Step 2
@@ -798,7 +748,8 @@ export const UIController = {
         }
         
         document.getElementById('nav-step2').classList.remove('disabled');
-        if (options.autoAdvance !== false) {
+        // 默认不自动跳转，让用户自行点击进入第二步（仅在显式 autoAdvance:true 时跳转）
+        if (options.autoAdvance === true) {
             UIController.goToStep(2);
         }
     },
@@ -809,24 +760,70 @@ export const UIController = {
         const btnTrending = document.getElementById('tab-viral-trending');
         const fieldsManual = document.getElementById('fields-viral-manual');
         const fieldsTrending = document.getElementById('fields-viral-trending');
+        const outputCard = document.getElementById('viral-output-card');
 
         if (mode === 'manual') {
             btnManual.classList.add('active');
             btnTrending.classList.remove('active');
             fieldsManual.classList.remove('hidden');
             fieldsTrending.classList.add('hidden');
+            // 手动模式才展示「爆款骨架」输出框
+            if (outputCard) outputCard.classList.remove('hidden');
         } else {
             btnManual.classList.remove('active');
             btnTrending.classList.add('active');
             fieldsManual.classList.add('hidden');
             fieldsTrending.classList.remove('hidden');
-            
+            // 热门话题页不再展示爆款骨架输出框
+            if (outputCard) outputCard.classList.add('hidden');
+
             // Reload topics to ensure they align with the latest extracted profile
             UIController.loadRecommendedTopics();
         }
     },
 
-    loadRecommendedTopics: async () => {
+    renderRecommendedTopicChips: (container, items, opts = {}) => {
+        container.innerHTML = '';
+        (items || []).forEach((item) => {
+            const title = typeof item === 'string' ? item : (item.title || '');
+            if (!title) return;
+            const chip = document.createElement('div');
+            chip.className = 'topic-chip';
+            const fit = item.fitLevel ? `<span class="topic-fit" style="font-size:11px;color:var(--color-text-muted);margin-left:4px;">[${UIController.escapeHtml(item.fitLevel)}]</span>` : '';
+            chip.innerHTML = `<span>🔥</span> <span class="topic-text">${UIController.escapeHtml(title)}</span>${fit}`;
+            if (item.usageSuggestion || item.platformName || item.reason) {
+                chip.title = [
+                    item.platformName ? `来源: ${item.platformName}#${item.rank ?? ''}` : '',
+                    item.reason || '',
+                    item.usageSuggestion || ''
+                ].filter(Boolean).join('\n');
+            }
+            chip.onclick = () => UIController.selectTrendingTopic(title, chip);
+            container.appendChild(chip);
+        });
+        if ('hasMore' in opts && !opts.hasMore && (items || []).length) {
+            const note = document.createElement('div');
+            note.className = 'empty-state-mini';
+            note.style.cssText = 'grid-column:1/-1;font-size:11px;color:var(--color-text-muted);padding:4px 0;';
+            note.textContent = '已是较相关的最后一批，再点“换一批”将重新轮换。';
+            container.appendChild(note);
+        }
+    },
+
+    // 记录本轮已经展示过的热点标题，供“换一批”翻页时排除
+    _shownTrendTitles: [],
+
+    _setRefreshTopicsDisabled: (disabled) => {
+        const btn = document.getElementById('refresh-hot-topics-btn');
+        if (btn) btn.disabled = disabled;
+    },
+
+    refreshRecommendedTopics: async () => {
+        await UIController.loadRecommendedTopics({ reset: false });
+    },
+
+    loadRecommendedTopics: async (opts = {}) => {
+        const { reset = true } = opts;
         const container = document.getElementById('viral-hot-topics-container');
         if (!container) return;
 
@@ -836,34 +833,67 @@ export const UIController = {
                 <div class="empty-state-mini">
                     <p>请先在第一步中提取风格指纹以获得推荐</p>
                 </div>`;
+            UIController._shownTrendTitles = [];
             return;
         }
 
-        container.innerHTML = '<div class="loading-state-mini" style="grid-column:1/-1;text-align:center;padding:20px;font-size:12px;color:var(--color-text-muted);"><div class="spinner" style="width:20px;height:20px;margin:0 auto 10px auto;"></div>正在生成账号关联的热点话题...</div>';
+        if (reset) UIController._shownTrendTitles = [];
+
+        container.innerHTML = '<div class="loading-state-mini" style="grid-column:1/-1;text-align:center;padding:20px;font-size:12px;color:var(--color-text-muted);"><div class="spinner" style="width:20px;height:20px;margin:0 auto 10px auto;"></div>正在用 AI 语义筛选账号相关热点...</div>';
+        UIController._setRefreshTopicsDisabled(true);
 
         try {
-            let topics = [];
             if (ConfigManager.getActiveConfig().provider === 'mock') {
-                // Get from PromptLibrary based on niche
                 const niche = document.getElementById('acc-niche').value || profile.positioning || profile.account_positioning || '';
-                topics = PromptLibrary.getMockRecommendedTopics(niche);
-            } else {
-                topics = await engine.getHotTopicsForAccount();
+                const mockTopics = PromptLibrary.getMockRecommendedTopics(niche).map(t => ({ title: t }));
+                // mock 模式下“换一批”做一次轮转，给出不同顺序的占位话题
+                if (!reset) mockTopics.push(mockTopics.shift());
+                UIController.renderRecommendedTopicChips(container, mockTopics);
+                return;
             }
 
-            container.innerHTML = '';
-            topics.forEach((t, i) => {
-                const chip = document.createElement('div');
-                chip.className = 'topic-chip';
-                chip.innerHTML = `<span>🔥</span> <span class="topic-text">${UIController.escapeHtml(t)}</span>`;
-                chip.onclick = () => UIController.selectTrendingTopic(t, chip);
-                container.appendChild(chip);
-            });
+            // 优先 TrendRadar + LLM 语义筛选：读取与账号相关的真实热点
+            let trendItems = [];
+            let hasMore = false;
+            try {
+                const targetDomain = profile.positioning || profile.content || document.getElementById('acc-niche')?.value?.trim() || '';
+                const userHistory = document.getElementById('acc-posts')?.value?.trim() || profile.posts || '';
+                const trendResult = await engine.runSkillA({
+                    mode: 'account_trends',
+                    targetDomain,
+                    userHistory,
+                    runTrendradar: false,
+                    excludeTitles: UIController._shownTrendTitles,
+                    pageSize: 8
+                });
+                trendItems = trendResult?.trendInsights?.items || [];
+                hasMore = !!trendResult?.trendInsights?.has_more;
+            } catch (trendErr) {
+                console.warn('TrendRadar 热点读取失败，回退 LLM 话题:', trendErr);
+            }
+
+            // “换一批”取不到新热点：说明候选已看完，回到第一页重新轮转
+            if (!trendItems.length && !reset && UIController._shownTrendTitles.length) {
+                UIController._shownTrendTitles = [];
+                return UIController.loadRecommendedTopics({ reset: true });
+            }
+
+            if (trendItems.length) {
+                trendItems.forEach(it => { if (it.title) UIController._shownTrendTitles.push(it.title); });
+                UIController.renderRecommendedTopicChips(container, trendItems, { hasMore });
+                return;
+            }
+
+            // 兜底：LLM 按账号风格生成话题
+            const llmTopics = await engine.getHotTopicsForAccount();
+            UIController.renderRecommendedTopicChips(container, llmTopics.map(t => ({ title: t })));
         } catch (e) {
             container.innerHTML = `
                 <div class="empty-state-mini" style="color:var(--color-danger)">
                     <p>加载推荐话题失败: ${e.message}</p>
                 </div>`;
+        } finally {
+            UIController._setRefreshTopicsDisabled(false);
         }
     },
 
@@ -890,7 +920,11 @@ export const UIController = {
     fetchAndShowTopicDetail: async (topic) => {
         const detailBox = document.getElementById('searched-topic-detail');
         detailBox.classList.remove('hidden');
-        
+
+        // 「结合爆款骨架与该话题生成」仅在已分析过爆款骨架时出现
+        const combineBtn = document.getElementById('btn-combine-skeleton-topic');
+        if (combineBtn) combineBtn.classList.toggle('hidden', !engine.viralSkeleton);
+
         document.getElementById('detail-topic-title').innerText = topic;
         document.getElementById('detail-topic-overview').innerText = '正在联网搜索并分析话题...';
         document.getElementById('detail-topic-sample').innerText = '正在生成典型爆款样本...';
@@ -930,23 +964,26 @@ export const UIController = {
 
     importSearchedTopicToAnalyze: () => {
         if (!currentSearchedTopicDetail) {
-            alert('没有可导入的话题内容！');
+            alert('没有可选择的话题内容！');
             return;
         }
-        
+        if (!engine.viralSkeleton) {
+            alert('请先在「手动粘贴」中提取爆款骨架，才能结合骨架与该话题生成。');
+            return;
+        }
+
         const topicTitle = document.getElementById('detail-topic-title').innerText;
         lastUsedTopic = topicTitle;
-        
-        // Populate Step 2 manual fields
-        document.getElementById('viral-title').value = currentSearchedTopicDetail.sampleTitle || topicTitle;
-        document.getElementById('viral-content').value = currentSearchedTopicDetail.sampleContent || '';
+
+        // 结合已有爆款骨架与该热点话题生成：保留骨架，仅把话题设为目标主题
+        document.getElementById('custom-topic').value = topicTitle;
         UIController.applyTopicImpactToInsights(topicTitle, currentSearchedTopicDetail);
-        
-        // Switch back to manual tab to let user see it
-        UIController.toggleViralMode('manual');
-        
-        // Trigger deconstruction
-        UIController.analyzeViralSkeleton();
+
+        // 走套用骨架的生成路径
+        viralMode = 'manual';
+        UIController.syncStep3Summary();
+        UIController.goToStep(3);
+        setTimeout(() => UIController.runFinalGeneration(), 300);
     },
 
     directGenerateFromTopic: () => {
@@ -980,11 +1017,43 @@ export const UIController = {
         }, 300);
     },
 
+    useCustomTopic: () => {
+        const input = document.getElementById('viral-custom-topic-input');
+        const topic = input ? input.value.trim() : '';
+        if (!topic) { alert('请输入一个自定义话题。'); return; }
+        if (!engine.accountStyleProfile) { alert('请先在第一步完成账号风格提取！'); UIController.switchStep(1); return; }
+
+        lastUsedTopic = topic;
+        // 自定义话题路径：不套用爆款骨架，直接围绕话题生成
+        engine.setViralSkeleton(null);
+        selectedPresetViral = '';
+        viralMode = 'trending';
+
+        document.getElementById('custom-topic').value = topic;
+        const displayEl = document.getElementById('display-custom-topic');
+        if (displayEl) displayEl.innerText = topic;
+
+        const insightsEl = document.getElementById('custom-insights');
+        if (insightsEl) insightsEl.value = `【自定义话题】${topic}`;
+        const hotImpactDisplay = document.getElementById('display-hot-impact');
+        if (hotImpactDisplay) hotImpactDisplay.value = '围绕你的自定义话题创作，不强行套用外部热点。';
+
+        UIController.syncStep3Summary();
+        UIController.goToStep(3);
+        // 这是用户明确点击的“生成”动作，直接出初稿
+        setTimeout(() => UIController.runFinalGeneration(), 300);
+    },
+
+    goToHotTopics: () => {
+        UIController.toggleViralMode('trending');
+        document.getElementById('fields-viral-trending')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+
     applyTopicImpactToInsights: (topicTitle, detail) => {
         const insightsEl = document.getElementById('custom-insights');
         const hotImpactDisplay = document.getElementById('display-hot-impact');
         if (hotImpactDisplay) {
-            hotImpactDisplay.innerText = detail.hotImpact || '该热点将作为话题背景和开头钩子使用。';
+            hotImpactDisplay.value = detail.hotImpact || '该热点将作为话题背景和开头钩子使用。';
         }
         if (!insightsEl || !detail) return;
         const webLines = (detail.webResults || []).slice(0, 3).map((item, i) => `${i + 1}. ${item.title}${item.source ? `｜${item.source}` : ''}`);
@@ -1006,12 +1075,14 @@ export const UIController = {
         document.getElementById('viral-loading').classList.remove('hidden');
         document.getElementById('viral-results').classList.add('hidden');
 
-        const title = document.getElementById('viral-title').value.trim();
         const content = document.getElementById('viral-content').value.trim();
+        const viralUrl = document.getElementById('skill-a-viral-url')?.value.trim() || '';
 
-        // Fallback to the title if lastUsedTopic is empty
-        if (!lastUsedTopic) {
-            lastUsedTopic = title;
+        if (!viralUrl && !content) {
+            alert('请填写小红书 / 知乎爆款链接，或粘贴爆款正文。');
+            document.getElementById('viral-empty').classList.remove('hidden');
+            document.getElementById('viral-loading').classList.add('hidden');
+            return;
         }
 
         try {
@@ -1022,7 +1093,21 @@ export const UIController = {
                     UIController.displayViralResults();
                 }, 1500);
             } else {
-                await engine.decomposeViralSkeleton(title, content);
+                const result = await engine.runSkillA({
+                    mode: 'viral_skeleton',
+                    viralUrl,
+                    manualViralText: content,
+                    targetDomain: document.getElementById('skill-a-target-domain')?.value.trim() || document.getElementById('acc-niche')?.value.trim() || '',
+                    desiredTone: document.getElementById('skill-a-desired-tone')?.value.trim() || '',
+                    userHistory: document.getElementById('acc-posts')?.value.trim() || '',
+                    runTrendradar: document.getElementById('skill-a-run-trendradar')?.checked || false,
+                    fetchComments: document.getElementById('skill-a-fetch-comments')?.checked || false,
+                    commentLimit: 10
+                });
+                lastSkillAResult = result;
+                if (result.cleanInputs?.viral_text_clean) {
+                    document.getElementById('viral-content').value = result.cleanInputs.viral_text_clean;
+                }
                 UIController.displayViralResults();
             }
         } catch (e) {
@@ -1048,19 +1133,35 @@ export const UIController = {
             li.innerText = s; list.appendChild(li);
         });
 
-        // Prefill custom-topic in Step 3
-        if (lastUsedTopic) {
-            document.getElementById('custom-topic').value = lastUsedTopic;
+        // 把"当前爆款帖子的话题"定为后续要围绕的话题：
+        // 已显式选过话题（如导入的热点）时优先沿用，否则用爆款本身的话题（骨架 one_sentence_summary）
+        const skeletonTopic = (skeleton.topic || skeleton.rawSkillA?.one_sentence_summary || skeleton.summary || '').trim();
+        const effectiveTopic = (lastUsedTopic && lastUsedTopic.trim()) || skeletonTopic;
+        if (effectiveTopic) {
+            lastUsedTopic = effectiveTopic;
+            document.getElementById('custom-topic').value = effectiveTopic;
             const displayEl = document.getElementById('display-custom-topic');
-            if (displayEl) displayEl.innerText = lastUsedTopic;
+            if (displayEl) displayEl.innerText = effectiveTopic;
+        }
+
+        // 在骨架分析旁标注：该话题将作为后续创作话题
+        const topicLock = document.getElementById('viral-topic-lock');
+        const topicLockText = document.getElementById('viral-topic-lock-text');
+        if (topicLock && topicLockText) {
+            if (effectiveTopic) {
+                topicLockText.innerText = effectiveTopic;
+                topicLock.classList.remove('hidden');
+            } else {
+                topicLock.classList.add('hidden');
+            }
         }
 
         UIController.syncStep3Summary();
-        if (options.autoAdvance !== false) {
+        // 默认不自动跳转 / 不自动生成，让用户看完骨架后自行点击「下一步」或先去挑热门话题
+        if (options.autoAdvance === true) {
             UIController.goToStep(3);
         }
-        if (options.autoGenerate !== false) {
-            // Auto-run first generation to show a draft immediately
+        if (options.autoGenerate === true) {
             setTimeout(() => {
                 UIController.runFinalGeneration();
             }, 300);
@@ -1069,14 +1170,35 @@ export const UIController = {
 
     runFinalGeneration: async () => {
         if (!engine.accountStyleProfile) { alert('请先在第一步完成提取！'); UIController.switchStep(1); return; }
-        if (viralMode === 'manual' && !engine.viralSkeleton) { alert('请先在第二步完成提取！'); UIController.switchStep(2); return; }
-        const topic = document.getElementById('custom-topic').value.trim();
-        if (!topic) { alert('请在第二步中指定话题或爆款！'); UIController.switchStep(2); return; }
+        // 爆款骨架与热点/自定义话题都不是必选，但至少要有一个
+        const hasSkeleton = !!engine.viralSkeleton;
+        let topic = document.getElementById('custom-topic').value.trim() || lastUsedTopic || '';
+        if (!hasSkeleton && !topic) {
+            alert('请至少选择一个内容来源：在第二步「提取爆款骨架」，或选择/输入一个热门话题（或自定义话题）。');
+            UIController.switchStep(2);
+            return;
+        }
+        // 只有爆款骨架、没有指定话题时，用爆款标题作为话题主体
+        if (!topic && hasSkeleton) {
+            topic = (engine.viralSkeleton.topic || engine.viralSkeleton.rawSkillA?.one_sentence_summary || engine.viralSkeleton.title || engine.viralSkeleton.summary || '围绕该爆款骨架的同主题选题');
+            document.getElementById('custom-topic').value = topic;
+        }
         if (!UIController.checkApiKeyConfig()) return;
+
+        // Apply any user edits to the (editable) 公众号定位 field back into the profile
+        const nicheEl = document.getElementById('display-target-niche');
+        const nicheVal = nicheEl ? nicheEl.value.trim() : '';
+        if (nicheVal && engine.accountStyleProfile) {
+            engine.accountStyleProfile.positioning = nicheVal;
+        }
 
         // Reveal generation workspace
         const workspace = document.getElementById('generation-workspace');
-        if (workspace) workspace.classList.remove('hidden');
+        if (workspace) {
+            workspace.classList.remove('hidden');
+            // Auto-scroll down to the freshly revealed 成品展示 area
+            setTimeout(() => workspace.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+        }
 
         const critiqueBox = document.getElementById('critique-box-wrapper');
         const critiqueList = document.getElementById('critique-list');
@@ -1139,10 +1261,15 @@ export const UIController = {
             }
         } else {
             try {
-                const insights = document.getElementById('custom-insights') ? document.getElementById('custom-insights').value.trim() : '';
-                
+                const baseInsights = document.getElementById('custom-insights') ? document.getElementById('custom-insights').value.trim() : '';
+                const hotContentEl = document.getElementById('display-hot-impact');
+                const hotContent = hotContentEl ? hotContentEl.value.trim() : '';
+                const insights = [baseInsights, hotContent ? `【热点内容】${hotContent}` : '']
+                    .filter(Boolean).join('\n\n');
+                const toneOverride = document.getElementById('override-tone').value.trim() || 'default';
+
                 // Stage 1: Generate initial draft
-                const draft = await engine.generateInitialDraft(topic, document.getElementById('override-tone').value, insights);
+                const draft = await engine.generateInitialDraft(topic, toneOverride, insights);
                 
                 // Stage 2: Self critique
                 finalBox.innerHTML = `<div class="loading-state"><div class="spinner"></div><h4>正在运行 Agent 闭环自检反思...</h4></div>`;
@@ -1296,15 +1423,25 @@ export const UIController = {
         let accountName = '';
         let platformName = '';
 
-        if (searchMode === 'search') {
-            accountName = document.getElementById('acc-search-name').value.trim();
-            const platformVal = document.getElementById('acc-platform').value;
-            if (platformVal === 'wechat') platformName = '微信公众号';
-            else if (platformVal === 'xiaohongshu') platformName = '小红书';
-            else if (platformVal === 'zhihu') platformName = '知乎';
-            else platformName = platformVal;
+        const platformVal = document.getElementById('acc-platform')?.value || 'wechat';
+        const platformMap = { wechat: '微信公众号', xiaohongshu: '小红书', zhihu: '知乎' };
+        let link = '';
+        if (platformVal === 'xiaohongshu') {
+            link = document.getElementById('skill-a-creator-url')?.value.trim()
+                || document.getElementById('skill-a-target-domain')?.value.trim() || '';
+        } else if (platformVal === 'zhihu') {
+            link = document.getElementById('acc-search-name-zhihu')?.value.trim() || '';
         } else {
-            accountName = document.getElementById('acc-niche').value.trim() || profile.positioning || profile.account_positioning || '未命名';
+            link = document.getElementById('acc-search-name')?.value.trim() || '';
+        }
+
+        if (link) {
+            // 通过链接 / 账号名分析
+            platformName = platformMap[platformVal] || platformVal;
+            accountName = link;
+        } else {
+            // 通过代表帖子分析
+            accountName = document.getElementById('acc-niche')?.value.trim() || profile.positioning || profile.account_positioning || '未命名';
             platformName = '手动导入';
         }
 
@@ -1313,9 +1450,10 @@ export const UIController = {
         const profileObj = {
             id: profile.id || 'profile-' + Date.now(),
             name: name,
-            niche: document.getElementById('acc-niche').value.trim() || profile.positioning || profile.account_positioning || '',
-            posts: document.getElementById('acc-posts').value.trim(),
-            searchName: document.getElementById('acc-search-name').value.trim(),
+            niche: document.getElementById('acc-niche')?.value.trim() || profile.positioning || profile.account_positioning || '',
+            posts: document.getElementById('acc-posts')?.value.trim() || '',
+            searchName: accountName,
+            platform: link ? platformVal : 'manual',
             articles: profile.articles || [],
             profile: profile
         };
@@ -1347,11 +1485,23 @@ export const UIController = {
             if (profileObj.posts) {
                 document.getElementById('acc-posts').value = profileObj.posts;
                 document.getElementById('acc-niche').value = profileObj.niche;
-                UIController.toggleInputMode('manual');
+                const savedPlatform = profileObj.platform && profileObj.platform !== 'manual' ? profileObj.platform : 'wechat';
+                document.getElementById('acc-platform').value = savedPlatform;
+                UIController.toggleInputMode('account');
+                UIController.toggleAccountPlatform(savedPlatform);
             } else if (profileObj.searchName) {
-                document.getElementById('acc-search-name').value = profileObj.searchName;
-                document.getElementById('acc-platform').value = 'wechat';
-                UIController.toggleInputMode('search');
+                const savedPlatform = profileObj.platform || 'wechat';
+                document.getElementById('acc-platform').value = savedPlatform;
+                if (savedPlatform === 'xiaohongshu') {
+                    document.getElementById('skill-a-creator-url').value = profileObj.searchName;
+                } else if (savedPlatform === 'zhihu') {
+                    const zhihuInput = document.getElementById('acc-search-name-zhihu');
+                    if (zhihuInput) zhihuInput.value = profileObj.searchName;
+                } else {
+                    document.getElementById('acc-search-name').value = profileObj.searchName;
+                }
+                UIController.toggleInputMode('account');
+                UIController.toggleAccountPlatform(savedPlatform);
             }
 
             // Tag already saved status to prevent auto-save loop

@@ -15,10 +15,17 @@ const _getDefaultModel = (provider) => {
  * 明确不做什么: 不处理 UI 层的 Loading 动画，不知道具体的业务 Prompt。
  */
 export const LLMService = {
-    callLLM: async (prompt, systemInstruction = "") => {
+    // 哪些厂商支持"生成时自带联网搜索"（其余厂商由调用方回退到后端搜索注入）
+    supportsNativeWebSearch: (provider) => {
+        const p = provider || ConfigManager.getActiveConfig().provider;
+        return p === 'gemini' || p === 'anthropic';
+    },
+
+    callLLM: async (prompt, systemInstruction = "", options = {}) => {
         const config = ConfigManager.getActiveConfig();
         const provider = config.provider;
-        
+        const webSearch = !!options.webSearch && LLMService.supportsNativeWebSearch(provider);
+
         if (provider === 'mock') {
             throw new Error("mock provider should not call actual LLM API");
         }
@@ -33,6 +40,10 @@ export const LLMService = {
             const payload = {
                 contents: [{ parts: [{ text: `${systemInstruction}\n\n${prompt}` }] }]
             };
+            if (webSearch) {
+                // Gemini 2.x 原生 Google 搜索接地
+                payload.tools = [{ google_search: {} }];
+            }
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -43,8 +54,9 @@ export const LLMService = {
                 throw new Error(err.error?.message || 'Gemini API call failed');
             }
             const data = await response.json();
-            return data.candidates[0].content.parts[0].text;
-        } 
+            const parts = data.candidates?.[0]?.content?.parts || [];
+            return parts.map(p => p.text).filter(Boolean).join('') || '';
+        }
         
         if (provider === 'openai' || provider === 'deepseek' || provider === 'custom') {
             let endpoint = "https://api.openai.com/v1/chat/completions";
@@ -96,6 +108,10 @@ export const LLMService = {
                 system: systemInstruction,
                 messages: [{ role: "user", content: prompt }]
             };
+            if (webSearch) {
+                // Claude 原生 web_search 工具
+                payload.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }];
+            }
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: {
@@ -111,7 +127,9 @@ export const LLMService = {
                 throw new Error(err.error?.message || 'Anthropic API call failed');
             }
             const data = await response.json();
-            return data.content[0].text;
+            // 开启工具后 content 会是多段（文本/工具调用/搜索结果），只取文本段拼接
+            const blocks = data.content || [];
+            return blocks.filter(b => b.type === 'text').map(b => b.text).join('') || '';
         }
 
         throw new Error("Unsupported provider");
