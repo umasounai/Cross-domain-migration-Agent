@@ -171,8 +171,19 @@ def search_and_scrape_zhihu(query):
         return {"error": f"知乎爬虫启动失败: {e}"}
 
     if not files:
-        tail = (result.stderr or result.stdout or "")[-300:]
-        return {"error": f"知乎爬虫未生成数据，可能尚未登录或链接无效。{tail}"}
+        output = result.stderr or result.stdout or ""
+        # Try to surface the actual HTTP error line first; fall back to the last chunk.
+        import re as _re
+        req_errors = _re.findall(r"\[ZhiHuClient\.request\][^\n]*", output)
+        pong_errors = _re.findall(r"\[ZhiHuClient\.pong\][^\n]*", output)
+        diag = ""
+        if req_errors:
+            diag = " | 请求错误: " + req_errors[-1]
+        elif pong_errors:
+            diag = " | Pong错误: " + pong_errors[-1]
+        else:
+            diag = output[-600:]
+        return {"error": f"知乎爬虫未生成数据，可能尚未登录或链接无效。{diag}"}
 
     contents = []
     for f in files:

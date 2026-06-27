@@ -20,6 +20,7 @@
 # -*- coding: utf-8 -*-
 import asyncio
 import json
+import re
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
 from urllib.parse import urlencode
 
@@ -27,7 +28,7 @@ import httpx
 from httpx import Response
 from playwright.async_api import BrowserContext, Page
 from tools.httpx_util import make_async_client
-from tenacity import retry, stop_after_attempt, wait_fixed
+from tenacity import RetryError, retry, stop_after_attempt, wait_fixed
 
 import config
 from base.base_crawler import AbstractApiClient
@@ -60,9 +61,89 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
         self.timeout = timeout
         self.default_headers = headers
         self.cookie_dict = cookie_dict
+        self.playwright_page = playwright_page
         self._extractor = ZhihuExtractor()
         # Initialize proxy pool (from ProxyRefreshMixin)
         self.init_proxy_pool(proxy_ip_pool)
+
+    @staticmethod
+    def _summarize_response_text(text: str, limit: int = 500) -> str:
+        if not text:
+            return ""
+        title_match = re.search(r"<title[^>]*>(.*?)</title>", text, flags=re.IGNORECASE | re.DOTALL)
+        if title_match:
+            title = re.sub(r"\s+", " ", title_match.group(1)).strip()
+            if title:
+                return f"title={title}"
+        return re.sub(r"\s+", " ", text).strip()[:limit]
+
+    async def _get_html_with_browser(self, url: str) -> str:
+        if not self.playwright_page:
+            return ""
+        await self.playwright_page.goto(url, wait_until="domcontentloaded", timeout=self.timeout * 1000)
+        await self.playwright_page.wait_for_timeout(3000)
+        return await self.playwright_page.content()
+
+    async def _get_json_with_browser_fetch(self, uri: str, params=None) -> Dict:
+        if not self.playwright_page:
+            return {}
+
+        final_uri = uri
+        if isinstance(params, dict):
+            final_uri += '?' + urlencode(params)
+        headers = await self._pre_headers(final_uri)
+        browser_headers = {
+            key: value
+            for key, value in headers.items()
+            if key.lower() not in {"cookie", "host", "content-length"}
+        }
+        base_url = zhihu_constant.ZHIHU_URL if "/p/" not in uri else zhihu_constant.ZHIHU_ZHUANLAN_URL
+        url = base_url + final_uri
+
+        result = await self.playwright_page.evaluate(
+            """
+            async ({ url, headers }) => {
+                const response = await fetch(url, {
+                    method: "GET",
+                    credentials: "include",
+                    headers,
+                });
+                return {
+                    ok: response.ok,
+                    status: response.status,
+                    contentType: response.headers.get("content-type") || "",
+                    text: await response.text(),
+                };
+            }
+            """,
+            {"url": url, "headers": browser_headers},
+        )
+
+        text = result.get("text") or ""
+        if result.get("status") == 404:
+            return {}
+        if not result.get("ok"):
+            summary = self._summarize_response_text(text)
+            utils.logger.error(
+                f"[ZhiHuClient.browser_fetch] Request Url: {url}, "
+                f"Status: {result.get('status')}, Content-Type: {result.get('contentType')}, "
+                f"Request error: {summary}"
+            )
+            raise DataFetchError(summary)
+
+        try:
+            data: Dict = json.loads(text)
+        except json.JSONDecodeError as exc:
+            summary = self._summarize_response_text(text)
+            utils.logger.error(
+                f"[ZhiHuClient.browser_fetch] JSON decode failed for {url}: {summary}"
+            )
+            raise DataFetchError(summary) from exc
+
+        if data.get("error"):
+            utils.logger.error(f"[ZhiHuClient.browser_fetch] Request error: {data}")
+            raise DataFetchError(data.get("error", {}).get("message"))
+        return data
 
     async def _pre_headers(self, url: str) -> Dict:
         """
@@ -103,7 +184,13 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
             response = await client.request(method, url, timeout=self.timeout, **kwargs)
 
         if response.status_code != 200:
-            utils.logger.error(f"[ZhiHuClient.request] Requset Url: {url}, Request error: {response.text}")
+            summary = self._summarize_response_text(response.text)
+            content_type = response.headers.get("content-type", "")
+            utils.logger.error(
+                f"[ZhiHuClient.request] Request Url: {url}, "
+                f"Status: {response.status_code}, Content-Type: {content_type}, "
+                f"Request error: {summary}"
+            )
             if response.status_code == 403:
                 raise ForbiddenError(response.text)
             elif response.status_code == 404:  # Content without comments also returns 404
@@ -169,7 +256,11 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
         Returns:
 
         """
-        cookie_str, cookie_dict = utils.convert_cookies(await browser_context.cookies())
+        cookie_str, cookie_dict = utils.convert_cookies(
+            await browser_context.cookies(
+                [zhihu_constant.ZHIHU_URL, zhihu_constant.ZHIHU_ZHUANLAN_URL]
+            )
+        )
         self.default_headers["cookie"] = cookie_str
         self.cookie_dict = cookie_dict
 
@@ -389,7 +480,14 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
 
         """
         uri = f"/people/{url_token}"
-        html_content: str = await self.get(uri, return_response=True)
+        try:
+            html_content: str = await self.get(uri, return_response=True)
+        except (DataFetchError, ForbiddenError, RetryError) as exc:
+            utils.logger.warning(
+                "[ZhiHuClient.get_creator_info] HTTP client failed for creator page, "
+                f"falling back to browser page HTML: {self._summarize_response_text(str(exc))}"
+            )
+            html_content = await self._get_html_with_browser(zhihu_constant.ZHIHU_URL + uri)
         return self._extractor.extract_creator(url_token, html_content)
 
     async def get_creator_answers(self, url_token: str, offset: int = 0, limit: int = 20) -> Dict:
@@ -412,7 +510,14 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
             "limit": limit,
             "order_by": "created"
         }
-        return await self.get(uri, params)
+        try:
+            return await self.get(uri, params)
+        except (DataFetchError, ForbiddenError, RetryError) as exc:
+            utils.logger.warning(
+                "[ZhiHuClient.get_creator_answers] HTTP client failed, "
+                f"falling back to browser fetch: {self._summarize_response_text(str(exc))}"
+            )
+            return await self._get_json_with_browser_fetch(uri, params)
 
     async def get_creator_articles(self, url_token: str, offset: int = 0, limit: int = 20) -> Dict:
         """
@@ -433,7 +538,14 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
             "limit": limit,
             "order_by": "created"
         }
-        return await self.get(uri, params)
+        try:
+            return await self.get(uri, params)
+        except (DataFetchError, ForbiddenError, RetryError) as exc:
+            utils.logger.warning(
+                "[ZhiHuClient.get_creator_articles] HTTP client failed, "
+                f"falling back to browser fetch: {self._summarize_response_text(str(exc))}"
+            )
+            return await self._get_json_with_browser_fetch(uri, params)
 
     async def get_creator_videos(self, url_token: str, offset: int = 0, limit: int = 20) -> Dict:
         """

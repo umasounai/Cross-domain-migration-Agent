@@ -102,6 +102,9 @@ class ZhihuCrawler(AbstractCrawler):
 
             self.context_page = await self.browser_context.new_page()
             await self.context_page.goto(self.index_url, wait_until="domcontentloaded")
+            # Zhihu sets d_c0 (required for request signing) via JavaScript after
+            # domcontentloaded. Wait a moment so the cookie is present before pong().
+            await asyncio.sleep(3)
 
             # Create a client to interact with the zhihu website.
             self.zhihu_client = await self.create_zhihu_client(httpx_proxy_format)
@@ -453,7 +456,9 @@ class ZhihuCrawler(AbstractCrawler):
             "[ZhihuCrawler.create_zhihu_client] Begin create zhihu API client ..."
         )
         cookie_str, cookie_dict = utils.convert_cookies(
-            await self.browser_context.cookies()
+            await self.browser_context.cookies(
+                [constant.ZHIHU_URL, constant.ZHIHU_ZHUANLAN_URL]
+            )
         )
         zhihu_client_obj = ZhiHuClient(
             proxy=httpx_proxy,

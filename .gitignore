@@ -20,3 +20,10 @@ trend_tracking/trend_radar/.venv/
 trend_tracking/trend_radar/output/
 trend_tracking/trend_radar/__pycache__/
 trend_tracking/trend_radar/**/__pycache__/
+
+.claude/
+
+share.command
+
+doc/
+scripts/

@@ -30,6 +30,7 @@ from tenacity import (RetryError, retry, retry_if_result, stop_after_attempt,
 
 import config
 from base.base_crawler import AbstractLogin
+from constant import zhihu as zhihu_constant
 from tools import utils
 
 
@@ -55,7 +56,9 @@ class ZhiHuLogin(AbstractLogin):
         Returns:
 
         """
-        current_cookie = await self.browser_context.cookies()
+        current_cookie = await self.browser_context.cookies(
+            [zhihu_constant.ZHIHU_URL, zhihu_constant.ZHIHU_ZHUANLAN_URL]
+        )
         _, cookie_dict = utils.convert_cookies(current_cookie)
         current_web_session = cookie_dict.get("z_c0")
         if current_web_session:
@@ -81,7 +84,43 @@ class ZhiHuLogin(AbstractLogin):
     async def login_by_qrcode(self):
         """login zhihu website and keep webdriver login state"""
         utils.logger.info("[ZhiHu.login_by_qrcode] Begin login zhihu by qrcode ...")
+
         qrcode_img_selector = "canvas.Qrcode-qrcode"
+
+        all_cookies = await self.browser_context.cookies(
+            [zhihu_constant.ZHIHU_URL, zhihu_constant.ZHIHU_ZHUANLAN_URL]
+        )
+        _, cookie_dict = utils.convert_cookies(all_cookies)
+        has_d_c0 = bool(cookie_dict.get("d_c0"))
+        has_z_c0 = bool(cookie_dict.get("z_c0"))
+
+        if not has_d_c0:
+            # d_c0 is required by the Zhihu request signer. It is usually set by
+            # page JavaScript, so wait briefly before falling back to QR login.
+            utils.logger.info("[ZhiHu.login_by_qrcode] d_c0 not found, waiting for Zhihu JS cookies ...")
+            await asyncio.sleep(5)
+            _, cookie_dict = utils.convert_cookies(
+                await self.browser_context.cookies(
+                    [zhihu_constant.ZHIHU_URL, zhihu_constant.ZHIHU_ZHUANLAN_URL]
+                )
+            )
+            has_d_c0 = bool(cookie_dict.get("d_c0"))
+
+        if has_d_c0 and has_z_c0:
+            # The browser looks logged in but pong() failed. Do not delete cookies
+            # here; keep the current session so downstream diagnostics can show the
+            # real HTTP/API failure instead of forcing another QR loop.
+            utils.logger.info("[ZhiHu.login_by_qrcode] Browser has d_c0 and z_c0, keep current session ...")
+            return
+
+        # Navigate to signin page — QR code should appear now
+        await self.context_page.goto("https://www.zhihu.com/signin", wait_until="domcontentloaded")
+        try:
+            await self.context_page.wait_for_selector(qrcode_img_selector, timeout=15000)
+        except Exception:
+            utils.logger.info("[ZhiHu.login_by_qrcode] QR code not found on signin page, skipping ...")
+            return
+
         # find login qrcode
         base64_qrcode_img = await utils.find_qrcode_img_from_canvas(
             self.context_page,
@@ -89,8 +128,7 @@ class ZhiHuLogin(AbstractLogin):
         )
         if not base64_qrcode_img:
             utils.logger.info("[ZhiHu.login_by_qrcode] login failed , have not found qrcode please check ....")
-            if not base64_qrcode_img:
-                sys.exit()
+            sys.exit()
 
         # show login qrcode
         # fix issue #12
