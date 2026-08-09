@@ -1256,6 +1256,8 @@ asyncio.run(main())
             env["PYTHONIOENCODING"] = "utf-8"
             env["MPLBACKEND"] = "Agg"
             env["DOCKER_CONTAINER"] = "true"
+            env["STORAGE_HTML_ENABLED"] = "false"
+            env["STORAGE_TXT_ENABLED"] = "false"
             python_path = str(Path(ROOT_DIR) / ".venv" / "bin" / "python")
             result = subprocess.run(
                 [python_path, "-m", "trendradar"],
@@ -1314,21 +1316,23 @@ asyncio.run(main())
         candidates = []
         latest_db = ""
         search_count = 0
+        search_queries = []
 
         # 1) 直接按账号领域主动搜索近期热点（综合热榜往往覆盖不到垂类，这是主来源）
         if use_domain_search and (target_domain or user_history):
             try:
                 queries = self._generate_trend_queries(target_domain, user_history)
+                search_queries = queries
                 domain_candidates = self._search_domain_candidates(queries)
                 search_count = len(domain_candidates)
                 candidates.extend(domain_candidates)
             except Exception as e:
                 self.log(f"领域热点检索失败，将仅用综合热榜兜底: {e}")
 
-        # 2) 综合热榜（TrendRadar）作为补充来源
+        # 2) 记录最新 TrendRadar 数据库。不要把整张综合热榜无条件混进候选；
+        #    账号热点必须从检索词召回，否则会把泛新闻误判成相关话题。
         try:
-            tr_candidates, latest_db = self._read_trend_candidates(limit=400)
-            candidates.extend(tr_candidates)
+            _, latest_db = self._read_trend_candidates(limit=1)
         except Exception as e:
             self.log(f"TrendRadar 候选热点读取失败: {e}")
 
@@ -1355,25 +1359,31 @@ asyncio.run(main())
             fresh.append(item)
 
         ranked = self._rank_trends_semantic(fresh, target_domain, viral_text, user_history)
-        relevant = ranked[:page_size]
-        recommended = [item for item in relevant if item["score"] >= 1.4][:5]
-        has_more = len(fresh) > page_size
+        qualified = [item for item in ranked if item["score"] >= 1.4 and item.get("fitLevel") != "弱相关"]
+        domain_qualified = [item for item in qualified if item.get("sourceType") == "domain_search"]
+        supplement_qualified = [item for item in qualified if item.get("sourceType") != "domain_search"]
+        relevant = (domain_qualified + supplement_qualified)[:page_size]
+        recommended = relevant[:5]
+        has_more = len(qualified) > page_size
 
         trend_text = self._format_trends_for_prompt(recommended)
         self.source_info["trends"] = {
             "mode": "domain_search_llm_rank",
             "dbFile": latest_db,
+            "searchQueries": search_queries,
             "candidateCount": len(candidates),
             "domainSearchCount": search_count,
+            "domainQualifiedCount": len(domain_qualified),
             "freshCount": len(fresh),
+            "qualifiedCount": len(qualified),
             "excludedCount": len(exclude_set),
             "displayCount": len(relevant),
             "recommendedCount": len(recommended),
         }
         self.log(
             f"热点筛选完成: 领域检索 {search_count} 条 + 综合热榜，合计候选 {len(candidates)} 条，"
-            f"去重排除后 {len(fresh)} 条，展示 {len(relevant)} 条，"
-            f"高/中相关 {len([x for x in relevant if x['score'] >= 1.4])} 条，是否还有更多: {has_more}。"
+            f"去重排除后 {len(fresh)} 条，高/中相关 {len(qualified)} 条，展示 {len(relevant)} 条，"
+            f"是否还有更多: {has_more}。"
         )
         return {
             "trend_text": trend_text,
@@ -1382,16 +1392,20 @@ asyncio.run(main())
             "db_file": latest_db,
             "candidate_count": len(candidates),
             "fresh_count": len(fresh),
+            "qualified_count": len(qualified),
             "excluded_count": len(exclude_set),
+            "search_queries": search_queries,
             "has_more": has_more,
         }
 
-    def _generate_trend_queries(self, target_domain="", user_history="", max_queries=3):
-        """根据账号定位生成"用于检索该领域近期热点"的搜索词。"""
+    def _generate_trend_queries(self, target_domain="", user_history="", max_queries=8):
+        """根据账号定位生成领域级热点检索词，避免过窄长尾词导致候选单一。"""
         domain = self.clean_text(target_domain)
+        context = f"{domain}\n{self.clean_text(user_history)[:600]}"
         parts = [p for p in re.split(r"[/,，、\s|｜]+", domain) if len(p) >= 2][:2]
         base = parts[0] if parts else domain
-        fallback = [q for q in [base, f"{base} 最新", f"{base} 热点"] if q.strip()][:max_queries]
+        context_parts = [p for p in re.split(r"[/,，、\s|｜\n:：；;。！？!?]+", context) if 2 <= len(p) <= 10][:20]
+        fallback = self._normalize_broad_trend_queries([base, " ".join(parts), domain, *context_parts], max_queries, context)
 
         if self.config.get("provider", "mock") == "mock":
             return fallback or ["热点"]
@@ -1400,31 +1414,54 @@ asyncio.run(main())
                 "你在帮一个内容账号找'当下值得写的领域热点'。下面是账号定位和历史内容样本。\n"
                 f"【账号定位】{domain or '未提供'}\n"
                 f"【历史内容样本】{self.clean_text(user_history)[:400] or '未提供'}\n\n"
-                f"请给出 {max_queries} 个最适合在新闻/搜索引擎里检索该领域近期热点的中文搜索词，"
-                "要具体、贴近该账号读者关心的方向，不要太泛。只输出 JSON：{\"queries\":[\"词1\",\"词2\"]}"
+                f"请给出 {max_queries} 个适合在新闻/搜索引擎里扩大候选池的中文检索词。"
+                "要求根据这个账号真实关心的议题动态生成，不要套用固定行业词表。"
+                "检索词应当是更概括的领域入口词，覆盖核心话题、相邻公共议题、受众关注点；不要写成长尾选题。"
+                "每个词尽量 2-6 个汉字；不要包含城市、具体人群修饰、研究/动态/变化/经营/市场等选题化表达。"
+                "避免包含'推荐、技巧、攻略、指南、趋势、活动、怎么、为什么'等限定词。"
+                "需要覆盖核心领域和相邻公共议题，避免只围绕一个窄方向。"
+                "例如账号关注高知择偶心理，可以输出'择偶、婚恋观、亲密关系、婚姻'这类入口词，"
+                "不要输出'高净值人群婚恋、择偶心理研究、圈层交友动态'。"
+                "只输出 JSON：{\"queries\":[\"词1\",\"词2\"]}"
             )
             data = self._call_llm_json(prompt)
             queries = data.get("queries") if isinstance(data, dict) else None
-            queries = [self.clean_text(q) for q in (queries or []) if self.clean_text(q)]
-            queries = queries[:max_queries] or fallback
+            queries = self._normalize_broad_trend_queries(queries or [], max_queries, context) or fallback
             self.log(f"领域热点检索词: {', '.join(queries)}")
             return queries
         except Exception as e:
             self.log(f"领域检索词生成失败，使用启发式词: {e}")
             return fallback or ["热点"]
 
-    def _search_domain_candidates(self, queries, per_query=6):
+    def _normalize_broad_trend_queries(self, queries, max_queries=8, context=""):
+        normalized = []
+        stop_suffixes = [
+            "活动推荐", "推荐", "技巧", "攻略",
+            "指南", "趋势", "活动", "方法", "教程", "怎么", "为什么", "最新", "热点",
+            "研究", "动态", "变化", "经营", "市场", "传承", "分析",
+        ]
+        source_queries = [self.clean_text(query) for query in (queries or []) if self.clean_text(query)]
+
+        for text in source_queries:
+            for suffix in stop_suffixes:
+                text = text.replace(suffix, "")
+            parts = [p for p in re.split(r"[/,，、\s|｜与和及]+", text) if 2 <= len(p) <= 6]
+            for part in parts or ([text] if 2 <= len(text) <= 6 else []):
+                if part and part not in normalized:
+                    normalized.append(part)
+                if len(normalized) >= max_queries:
+                    return normalized
+        return normalized[:max_queries]
+
+    def _search_domain_candidates(self, queries, per_query=8):
         """对每个检索词调用新闻搜索，汇总成候选热点（来源天然贴合账号领域）。"""
         candidates = []
         seen = set()
         rank = 1
-        for query in queries:
-            try:
-                bundle = search_topic_news(query, per_query)
-            except Exception as e:
-                self.log(f"领域热点检索失败({query}): {e}")
-                continue
-            for item in (bundle.get("items") or []):
+
+        def append_items(query, items):
+            nonlocal rank
+            for item in items:
                 title = (item.get("title") or "").strip()
                 if not title or title in seen:
                     continue
@@ -1433,11 +1470,32 @@ asyncio.run(main())
                     "title": title,
                     "platformId": "search",
                     "platformName": item.get("source") or "联网搜索",
+                    "sourceType": "domain_search",
+                    "searchQuery": query,
                     "rank": rank,
                     "url": item.get("url") or "",
                     "snippet": item.get("snippet") or "",
+                    "publishedAt": item.get("publishedAt") or "",
                 })
                 rank += 1
+
+        for query in queries:
+            try:
+                bundle = search_topic_news(query, per_query, config=self.config)
+            except Exception as e:
+                self.log(f"领域热点检索失败({query}): {e}")
+                continue
+
+            append_items(query, bundle.get("items") or [])
+
+        if len(candidates) < per_query and len(queries) > 1:
+            combined_query = " ".join(queries[:8])
+            try:
+                bundle = search_topic_news(combined_query, per_query * 2, config=self.config)
+                append_items("、".join(queries[:8]), bundle.get("items") or [])
+            except Exception as e:
+                self.log(f"领域热点合并检索失败({combined_query}): {e}")
+
         self.log(f"按账号领域检索到 {len(candidates)} 条候选热点（{len(queries)} 个检索词）。")
         return candidates
 
@@ -1472,8 +1530,11 @@ asyncio.run(main())
                     "title": row["title"] or "",
                     "platformId": row["platform_id"] or "",
                     "platformName": row["platform_name"] or row["platform_id"] or "",
+                    "sourceType": "trendradar",
                     "rank": int(row["rank"] or 999),
                     "url": row["url"] or row["mobile_url"] or "",
+                    "snippet": f"TrendRadar 综合热榜来源：{row['platform_name'] or row['platform_id'] or '热点库'}，排名 #{int(row['rank'] or 999)}",
+                    "publishedAt": "",
                 })
         elif "news" in table_names:
             rows = cursor.execute("SELECT title FROM news LIMIT ?", (limit,)).fetchall()
@@ -1482,8 +1543,11 @@ asyncio.run(main())
                     "title": row["title"] if isinstance(row, sqlite3.Row) else row[0],
                     "platformId": "news",
                     "platformName": "热点库",
+                    "sourceType": "trendradar",
                     "rank": idx + 1,
                     "url": "",
+                    "snippet": f"TrendRadar 本地热点库排名 #{idx + 1}",
+                    "publishedAt": "",
                 })
         conn.close()
         self.log(f"TrendRadar 热点候选读取成功: {Path(latest_db).name}，候选 {len(candidates)} 条。")
@@ -1516,8 +1580,12 @@ asyncio.run(main())
                 "title": title,
                 "platformId": item.get("platformId", ""),
                 "platformName": item.get("platformName", "") or item.get("platformId", ""),
+                "sourceType": item.get("sourceType", ""),
+                "searchQuery": item.get("searchQuery", ""),
                 "rank": rank,
                 "url": item.get("url", ""),
+                "snippet": item.get("snippet", ""),
+                "publishedAt": item.get("publishedAt", ""),
                 "score": round(score, 2),
                 "fitLevel": fit_level,
                 "matchedKeywords": matched[:8],
@@ -1566,8 +1634,8 @@ asyncio.run(main())
             "这个账号的目标读者会不会关心这条热点、账号能不能自然地把它写成符合自身定位的内容。\n\n"
             f"{account_block}\n\n"
             f"【候选热点（编号\\t[来源] 标题 — 摘要）】\n{candidate_block}\n\n"
-            f"请从中挑出与该账号最相关的最多 {max_pick} 条，按相关度从高到低排序。"
-            "宁缺毋滥但至少给出可用的几条；如果确实都不强相关，也按相对最相关的顺序给出，并如实标注等级。\n"
+            f"请只挑出与该账号达到【高相关】或【中相关】的热点，最多 {max_pick} 条，按相关度从高到低排序。"
+            "宁缺毋滥；如果候选里没有真正适合该账号自然创作的热点，就输出空数组 picks，不要为了凑数输出弱相关。\n"
             "只输出如下 JSON，不要解释：\n"
             '{"picks":[{"index":0,"fitLevel":"高相关|中相关|弱相关",'
             '"reason":"为什么和这个账号相关（一句话）","usageSuggestion":"如何在该账号下使用这条热点（一句话）"}]}'
@@ -1590,6 +1658,8 @@ asyncio.run(main())
             used.add(idx)
             item = pool[idx]
             fit_level = pick.get("fitLevel") if pick.get("fitLevel") in score_map else "中相关"
+            if fit_level == "弱相关":
+                continue
             reason = self.clean_text(pick.get("reason") or "") or f"{fit_level}：账号读者会关注的话题"
             usage = self.clean_text(pick.get("usageSuggestion") or "") or self._trend_usage_suggestion(
                 item.get("title", ""), target_domain, fit_level, []
@@ -1598,8 +1668,12 @@ asyncio.run(main())
                 "title": item.get("title", ""),
                 "platformId": item.get("platformId", ""),
                 "platformName": item.get("platformName", "") or item.get("platformId", ""),
+                "sourceType": item.get("sourceType", ""),
+                "searchQuery": item.get("searchQuery", ""),
                 "rank": int(item.get("rank") or 999),
                 "url": item.get("url", ""),
+                "snippet": item.get("snippet", ""),
+                "publishedAt": item.get("publishedAt", ""),
                 "score": score_map[fit_level],
                 "fitLevel": fit_level,
                 "matchedKeywords": [],
@@ -1911,15 +1985,20 @@ asyncio.run(main())
 
     def run_account_trends(self, payload):
         """第二步：用 TrendRadar 找与账号相关的热点话题（trendradar 优先，前端再做 LLM 兜底）。"""
+        account_context = self._account_trend_context_from_payload(payload)
         trend_bundle = self.fetch_relevant_trends(
-            target_domain=payload.get("targetDomain") or "",
+            target_domain=account_context["target_domain"],
             viral_text="",
-            user_history=payload.get("userHistory") or "",
+            user_history=account_context["user_history"],
             manual_trends=payload.get("manualTrends") or "",
             run_trendradar=bool(payload.get("runTrendradar", True)),
             exclude_titles=payload.get("excludeTitles") or [],
             page_size=int(payload.get("pageSize") or 8),
         )
+        trend_bundle["account_context"] = {
+            "target_domain": account_context["target_domain"],
+            "user_history_length": len(account_context["user_history"]),
+        }
         return {
             "status": "success",
             "mode": "account_trends",
@@ -1930,6 +2009,60 @@ asyncio.run(main())
                 "trendRadarDir": TRENDRADAR_DIR,
                 "sourceInfo": self.source_info,
             },
+        }
+
+    def _account_trend_context_from_payload(self, payload):
+        profile = payload.get("accountProfile") if isinstance(payload.get("accountProfile"), dict) else {}
+        raw = profile.get("rawSkillA") if isinstance(profile.get("rawSkillA"), dict) else {}
+
+        def text(value):
+            if value is None:
+                return ""
+            if isinstance(value, list):
+                return "；".join([text(v) for v in value if text(v)])
+            if isinstance(value, dict):
+                return "；".join([text(v) for v in value.values() if text(v)])
+            return self.clean_text(str(value))
+
+        target_parts = [
+            payload.get("targetDomain"),
+            profile.get("positioning"),
+            profile.get("account_positioning"),
+            profile.get("content"),
+            profile.get("content_goal"),
+            raw.get("domain"),
+            raw.get("positioning"),
+        ]
+        target_domain = " / ".join(dict.fromkeys([text(x) for x in target_parts if text(x)]))
+
+        articles = profile.get("articles") if isinstance(profile.get("articles"), list) else []
+        article_parts = []
+        for idx, article in enumerate(articles[:5]):
+            if not isinstance(article, dict):
+                continue
+            title = text(article.get("title"))
+            content = text(article.get("content"))
+            if title or content:
+                article_parts.append(f"样本{idx + 1}标题：{title}\n样本{idx + 1}正文：{content[:1200]}")
+
+        profile_parts = [
+            f"定位：{text(profile.get('positioning') or profile.get('account_positioning'))}",
+            f"内容领域：{text(profile.get('content') or raw.get('domain'))}",
+            f"受众痛点：{text(profile.get('audience') or raw.get('audience_pain_points'))}",
+            f"语言风格：{text(profile.get('language') or raw.get('tone'))}",
+            f"内容结构：{text(profile.get('structure') or (raw.get('structure_fingerprint') if isinstance(raw.get('structure_fingerprint'), dict) else ''))}",
+            f"写作规则：{text(profile.get('writingRules') or raw.get('writing_rules'))}",
+        ]
+        user_history = "\n".join([
+            text(payload.get("userHistory")),
+            "\n".join([part for part in profile_parts if not part.endswith("：")]),
+            "\n\n".join(article_parts),
+        ]).strip()
+
+        self.log(f"账号热点筛选上下文: targetDomain={target_domain or '未提供'}，userHistory长度={len(user_history)}。")
+        return {
+            "target_domain": target_domain,
+            "user_history": user_history,
         }
 
     def run_viral_skeleton(self, payload):

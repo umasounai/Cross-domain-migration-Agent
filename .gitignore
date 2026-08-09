@@ -1,7 +1,5 @@
 __pycache__
 style_extraction/
-server_skill_a*.log
-skill A
 *.pyc
 *.pyo
 .DS_Store

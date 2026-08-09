@@ -47,12 +47,14 @@ export const ProfileManager = {
             niche: profileObj.niche || '',
             posts: profileObj.posts || '',
             searchName: profileObj.searchName || '',
+            platform: profileObj.platform || '',
             articles: profileObj.articles || [],
             profile: profileObj.profile || null,
             updatedAt: now
         };
 
         // Save to Server
+        let savedOnServer = false;
         try {
             const res = await fetch('/api/save-profile', {
                 method: 'POST',
@@ -62,10 +64,15 @@ export const ProfileManager = {
             if (res.ok) {
                 const result = await res.json();
                 newProfile.filename = result.filename;
+                savedOnServer = !!result.filename;
+            } else {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || `保存接口返回 ${res.status}`);
             }
         } catch (e) {
             console.warn('API save-profile failed, falling back to localStorage', e);
         }
+        newProfile.savedOnServer = savedOnServer;
 
         // Keep localStorage synchronized as fallback robust cache
         let list = [];

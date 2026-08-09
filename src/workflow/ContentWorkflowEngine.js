@@ -57,8 +57,8 @@ export class ContentWorkflowEngine {
         return await TopicExplorer.getHotTopicsForAccount(this.accountStyleProfile);
     }
 
-    async searchTopicContent(topic) {
-        return await TopicExplorer.searchTopicContent(topic);
+    async searchTopicContent(topic, seedItem = null) {
+        return await TopicExplorer.searchTopicContent(topic, seedItem);
     }
 
     async generateInitialDraft(topic, toneOverride = 'default', customInsights = '') {

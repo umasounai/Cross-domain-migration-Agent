@@ -36,11 +36,15 @@ export class TopicExplorer {
         return JsonUtils.cleanAndParseJSON(rawRes);
     }
 
-    static async searchTopicContent(topic) {
+    static async searchTopicContent(topic, seedItem = null) {
         if (!topic) throw new Error('请输入要搜索的话题名称！');
 
         const webBundle = await TopicExplorer.searchLiveNews(topic);
-        const webItems = webBundle.items || [];
+        const seededItem = TopicExplorer.seedItemToWebResult(seedItem);
+        const webItems = TopicExplorer.mergeWebResults(
+            seededItem ? [seededItem] : [],
+            webBundle.items || []
+        );
         const webContext = webItems.length
             ? webItems.map((item, i) => `${i + 1}. ${item.title}｜${item.source || '未知来源'}｜${item.snippet || ''}`).join('\n')
             : '未搜索到可靠的实时新闻结果。';
@@ -53,6 +57,18 @@ export class TopicExplorer {
                 sampleContent: `围绕“${topic}”生成内容时，不要只复述新闻本身。更好的写法是：先用一个和读者有关的场景开头，再提炼热点背后的变化，最后落到账号受众能行动的建议上。这样热点不是装饰，而是证明你的观点为什么现在值得讨论。`,
                 webResults: webItems,
                 hotImpact: TopicExplorer.buildHotImpact(topic, webItems)
+            };
+        }
+
+        if (!webItems.length) {
+            return {
+                overview: `没有检索到“${topic}”的可靠实时新闻结果。当前只能把它作为账号相关话题处理，不能当作已验证热点引用。`,
+                sampleTitle: `${topic}`,
+                sampleContent: `这个话题更适合作为观点型选题，而不是实时新闻热点。写作时可以从目标读者的真实困惑切入，提出一个具体问题，再用账号已有经验、案例或方法论展开，避免声称“最近很火”或引用未经验证的热度背景。`,
+                webResults: [],
+                searchQuery: webBundle.query || topic,
+                searchError: webBundle.error || '',
+                hotImpact: TopicExplorer.buildHotImpact(topic, [])
             };
         }
 
@@ -80,28 +96,79 @@ ${webContext}
         const rawRes = await LLMService.callLLM(userPrompt, systemPrompt);
         const parsed = JsonUtils.cleanAndParseJSON(rawRes);
         parsed.webResults = webItems;
+        parsed.searchQuery = webBundle.query || topic;
         parsed.hotImpact = parsed.hotImpact || TopicExplorer.buildHotImpact(topic, webItems);
         return parsed;
     }
 
     static async searchLiveNews(topic) {
+        const queries = TopicExplorer.buildSearchQueries(topic);
+        let lastBundle = null;
+        for (const query of queries) {
+            const bundle = await TopicExplorer.fetchLiveNews(query);
+            lastBundle = bundle;
+            if ((bundle.items || []).length) return bundle;
+        }
+        return lastBundle || { query: topic, source: 'search_failed', items: [], error: '没有可用检索词' };
+    }
+
+    static seedItemToWebResult(item) {
+        if (!item || typeof item !== 'object' || !item.title) return null;
+        return {
+            title: item.title,
+            url: item.url || '',
+            source: item.platformName || item.source || '已选热点',
+            publishedAt: item.publishedAt || '',
+            snippet: item.snippet || item.reason || item.usageSuggestion || '',
+        };
+    }
+
+    static mergeWebResults(...groups) {
+        const results = [];
+        const seen = new Set();
+        groups.flat().forEach((item) => {
+            const title = (item?.title || '').trim();
+            if (!title || seen.has(title)) return;
+            seen.add(title);
+            results.push(item);
+        });
+        return results;
+    }
+
+    static async fetchLiveNews(query) {
         try {
             const res = await fetch('/api/search-topic-news', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: topic, limit: 6 })
+                body: JSON.stringify({
+                    query,
+                    limit: 6,
+                    config: ConfigManager.getActiveConfig()
+                })
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.message || '联网搜索失败');
             return data;
         } catch (e) {
             return {
-                query: topic,
+                query,
                 source: 'search_failed',
                 items: [],
                 error: e.message
             };
         }
+    }
+
+    static buildSearchQueries(topic) {
+        const clean = (topic || '').replace(/[：:？?！!，,。.、“”"']/g, ' ').replace(/\s+/g, ' ').trim();
+        const stopWords = ['是否', '会', '为什么', '怎么', '如何', '阻碍', '影响', '分析', '心理', '理性'];
+        const terms = clean
+            .split(/\s+/)
+            .flatMap(part => part.split(/[的与和及或]/))
+            .map(part => stopWords.reduce((text, word) => text.replaceAll(word, ''), part).trim())
+            .filter(part => part.length >= 2 && part.length <= 8);
+        const broad = terms.length ? terms.slice(0, 3).join(' ') : clean.slice(0, 16);
+        return [...new Set([topic, broad, terms[0]].filter(Boolean))];
     }
 
     static buildHotImpact(topic, webItems) {

@@ -12,7 +12,6 @@ import json
 import os
 import re
 import sys
-import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
@@ -270,10 +269,6 @@ class NewsAnalyzer:
             return False
         except Exception:
             return False
-
-    def _should_open_browser(self) -> bool:
-        """判断是否应该打开浏览器"""
-        return not self.is_github_actions and not self.is_docker_container
 
     def _setup_proxy(self) -> None:
         """设置代理配置"""
@@ -1453,36 +1448,6 @@ class NewsAnalyzer:
             pass
         return rss_items
 
-    def _generate_rss_html_report(self, rss_items: list, feeds_info: dict) -> str:
-        """生成 RSS HTML 报告"""
-        try:
-            from trendradar.report.rss_html import render_rss_html_content
-            from pathlib import Path
-
-            html_content = render_rss_html_content(
-                rss_items=rss_items,
-                total_count=len(rss_items),
-                feeds_info=feeds_info,
-                get_time_func=self.ctx.get_time,
-            )
-
-            # 保存 HTML 文件（扁平化结构：output/html/日期/）
-            date_folder = self.ctx.format_date()
-            time_filename = self.ctx.format_time()
-            output_dir = Path("output") / "html" / date_folder
-            output_dir.mkdir(parents=True, exist_ok=True)
-
-            file_path = output_dir / f"rss_{time_filename}.html"
-            with open(file_path, "w", encoding="utf-8") as f:
-                f.write(html_content)
-
-            print(f"[RSS] HTML 报告已生成: {file_path}")
-            return str(file_path)
-
-        except Exception as e:
-            print(f"[RSS] 生成 HTML 报告失败: {e}")
-            return None
-
     def _execute_mode_strategy(
         self, mode_strategy: Dict, results: Dict, id_to_name: Dict, failed_ids: List,
         rss_items: Optional[List[Dict]] = None,
@@ -1493,7 +1458,7 @@ class NewsAnalyzer:
         """执行模式特定逻辑，支持热榜+RSS合并推送
 
         简化后的逻辑：
-        - 每次运行都生成 HTML 报告（时间戳快照 + latest/{mode}.html + index.html）
+        - 生成/更新 SQLite 热点库
         - 根据模式发送通知
         """
         # 调度系统
@@ -1693,12 +1658,7 @@ class NewsAnalyzer:
                 schedule=schedule,
             )
 
-        # 打开浏览器（仅在非容器环境）
-        if self._should_open_browser() and html_file:
-            file_url = "file://" + str(Path(html_file).resolve())
-            print(f"正在打开HTML报告: {file_url}")
-            webbrowser.open(file_url)
-        elif self.is_docker_container and html_file:
+        if self.is_docker_container and html_file:
             print(f"HTML报告已生成（Docker环境）: {html_file}")
 
         return html_file

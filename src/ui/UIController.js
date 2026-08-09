@@ -532,7 +532,7 @@ export const UIController = {
                 <div class="skill-a-source-item">
                     <b>热点弹药</b>
                     <span>TrendRadar 相关性筛选</span>
-                    <small>候选：${Number(trends.candidateCount || 0)} 条；展示：${Number(trends.displayCount || 0)} 条；推荐：${Number(trends.recommendedCount || 0)} 条</small>
+                    <small>候选：${Number(trends.candidateCount || 0)} 条；展示：${Number(trends.displayCount || 0)} 条；推荐：${Number(trends.recommendedCount || 0)} 条${Array.isArray(trends.searchQueries) && trends.searchQueries.length ? `；检索词：${UIController.escapeHtml(trends.searchQueries.join('、'))}` : ''}</small>
                 </div>` : '';
 
         box.classList.remove('hidden');
@@ -784,21 +784,35 @@ export const UIController = {
 
     renderRecommendedTopicChips: (container, items, opts = {}) => {
         container.innerHTML = '';
+        if (Array.isArray(opts.searchQueries) && opts.searchQueries.length) {
+            const meta = document.createElement('div');
+            meta.className = 'empty-state-mini';
+            meta.style.cssText = 'grid-column:1/-1;font-size:12px;color:var(--color-text-muted);padding:2px 0 8px 0;';
+            meta.textContent = `本次检索词：${opts.searchQueries.join('、')}`;
+            container.appendChild(meta);
+        }
         (items || []).forEach((item) => {
             const title = typeof item === 'string' ? item : (item.title || '');
             if (!title) return;
             const chip = document.createElement('div');
             chip.className = 'topic-chip';
-            const fit = item.fitLevel ? `<span class="topic-fit" style="font-size:11px;color:var(--color-text-muted);margin-left:4px;">[${UIController.escapeHtml(item.fitLevel)}]</span>` : '';
-            chip.innerHTML = `<span>🔥</span> <span class="topic-text">${UIController.escapeHtml(title)}</span>${fit}`;
-            if (item.usageSuggestion || item.platformName || item.reason) {
+            const sourceLine = item.platformName || item.source || '';
+            const snippet = item.snippet || item.reason || item.usageSuggestion || '';
+            chip.innerHTML = `
+                <span class="topic-text">${UIController.escapeHtml(title)}</span>
+                ${sourceLine ? `<small style="display:block;grid-column:1/-1;margin-top:4px;color:var(--color-text-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${UIController.escapeHtml(sourceLine)}</small>` : ''}
+            `;
+            if (item.usageSuggestion || item.platformName || item.reason || item.snippet) {
                 chip.title = [
                     item.platformName ? `来源: ${item.platformName}#${item.rank ?? ''}` : '',
+                    item.publishedAt ? `时间: ${item.publishedAt}` : '',
+                    item.searchQuery ? `检索词: ${item.searchQuery}` : '',
+                    item.snippet || '',
                     item.reason || '',
                     item.usageSuggestion || ''
                 ].filter(Boolean).join('\n');
             }
-            chip.onclick = () => UIController.selectTrendingTopic(title, chip);
+            chip.onclick = () => UIController.selectTrendingTopic(item, chip);
             container.appendChild(chip);
         });
         if ('hasMore' in opts && !opts.hasMore && (items || []).length) {
@@ -812,6 +826,7 @@ export const UIController = {
 
     // 记录本轮已经展示过的热点标题，供“换一批”翻页时排除
     _shownTrendTitles: [],
+    _lastTrendSearchQueries: [],
 
     _setRefreshTopicsDisabled: (disabled) => {
         const btn = document.getElementById('refresh-hot-topics-btn');
@@ -820,6 +835,53 @@ export const UIController = {
 
     refreshRecommendedTopics: async () => {
         await UIController.loadRecommendedTopics({ reset: false });
+    },
+
+    buildAccountTrendContext: (profile) => {
+        const value = (v) => (typeof v === 'string' ? v.trim() : '');
+        const raw = profile?.rawSkillA || {};
+        const targetParts = [
+            document.getElementById('acc-niche')?.value,
+            profile?.positioning,
+            profile?.account_positioning,
+            profile?.content,
+            profile?.content_goal,
+            raw.domain,
+            raw.positioning
+        ].map(value).filter(Boolean);
+
+        const articles = Array.isArray(profile?.articles) ? profile.articles : [];
+        const articleText = articles.map((art, idx) => {
+            const title = value(art?.title);
+            const content = value(art?.content);
+            return [title ? `标题${idx + 1}: ${title}` : '', content ? `正文${idx + 1}: ${content}` : '']
+                .filter(Boolean)
+                .join('\n');
+        }).filter(Boolean).join('\n\n');
+
+        const rawParts = [
+            raw.domain,
+            raw.positioning,
+            raw.tone,
+            Array.isArray(raw.audience_pain_points) ? raw.audience_pain_points.join('；') : raw.audience_pain_points,
+            Array.isArray(raw.content_boundaries) ? raw.content_boundaries.join('；') : raw.content_boundaries,
+            Array.isArray(raw.writing_rules) ? raw.writing_rules.join('；') : raw.writing_rules,
+        ].map(value).filter(Boolean);
+
+        const userHistory = [
+            document.getElementById('acc-posts')?.value,
+            profile?.audience ? `受众痛点: ${profile.audience}` : '',
+            profile?.language ? `语言风格: ${profile.language}` : '',
+            profile?.structure ? `内容结构: ${Array.isArray(profile.structure) ? profile.structure.join('；') : profile.structure}` : '',
+            rawParts.length ? `SkillA画像: ${rawParts.join('；')}` : '',
+            articleText
+        ].map(value).filter(Boolean).join('\n\n');
+
+        return {
+            targetDomain: [...new Set(targetParts)].join(' / '),
+            userHistory,
+            accountProfile: profile
+        };
     },
 
     loadRecommendedTopics: async (opts = {}) => {
@@ -856,20 +918,25 @@ export const UIController = {
             let trendItems = [];
             let hasMore = false;
             try {
-                const targetDomain = profile.positioning || profile.content || document.getElementById('acc-niche')?.value?.trim() || '';
-                const userHistory = document.getElementById('acc-posts')?.value?.trim() || profile.posts || '';
+                const trendContext = UIController.buildAccountTrendContext(profile);
                 const trendResult = await engine.runSkillA({
                     mode: 'account_trends',
-                    targetDomain,
-                    userHistory,
-                    runTrendradar: false,
+                    targetDomain: trendContext.targetDomain,
+                    userHistory: trendContext.userHistory,
+                    accountProfile: trendContext.accountProfile,
+                    runTrendradar: true,
                     excludeTitles: UIController._shownTrendTitles,
                     pageSize: 8
                 });
                 trendItems = trendResult?.trendInsights?.items || [];
                 hasMore = !!trendResult?.trendInsights?.has_more;
+                const searchQueries = trendResult?.trendInsights?.search_queries
+                    || trendResult?.sourceMeta?.sourceInfo?.trends?.searchQueries
+                    || [];
+                UIController._lastTrendSearchQueries = Array.isArray(searchQueries) ? searchQueries : [];
             } catch (trendErr) {
                 console.warn('TrendRadar 热点读取失败，回退 LLM 话题:', trendErr);
+                UIController._lastTrendSearchQueries = [];
             }
 
             // “换一批”取不到新热点：说明候选已看完，回到第一页重新轮转
@@ -880,13 +947,21 @@ export const UIController = {
 
             if (trendItems.length) {
                 trendItems.forEach(it => { if (it.title) UIController._shownTrendTitles.push(it.title); });
-                UIController.renderRecommendedTopicChips(container, trendItems, { hasMore });
+                UIController.renderRecommendedTopicChips(container, trendItems, {
+                    hasMore,
+                    searchQueries: UIController._lastTrendSearchQueries
+                });
                 return;
             }
 
-            // 兜底：LLM 按账号风格生成话题
-            const llmTopics = await engine.getHotTopicsForAccount();
-            UIController.renderRecommendedTopicChips(container, llmTopics.map(t => ({ title: t })));
+            UIController.renderRecommendedTopicChips(container, [], {
+                searchQueries: UIController._lastTrendSearchQueries
+            });
+            const note = document.createElement('div');
+            note.className = 'empty-state-mini';
+            note.style.cssText = 'grid-column:1/-1;';
+            note.innerHTML = '<p>没有找到足够相关的真实热点。可以换一批，或在下方手动输入更宽的领域词继续搜索。</p>';
+            container.appendChild(note);
         } catch (e) {
             container.innerHTML = `
                 <div class="empty-state-mini" style="color:var(--color-danger)">
@@ -897,11 +972,12 @@ export const UIController = {
         }
     },
 
-    selectTrendingTopic: async (topic, chipEl) => {
+    selectTrendingTopic: async (topicItem, chipEl) => {
         document.querySelectorAll('.trending-topics-grid .topic-chip').forEach(c => c.classList.remove('selected'));
         if (chipEl) chipEl.classList.add('selected');
 
-        await UIController.fetchAndShowTopicDetail(topic);
+        const title = typeof topicItem === 'string' ? topicItem : (topicItem?.title || '');
+        await UIController.fetchAndShowTopicDetail(title, typeof topicItem === 'object' ? topicItem : null);
     },
 
     searchTrendingTopic: async () => {
@@ -917,7 +993,7 @@ export const UIController = {
         await UIController.fetchAndShowTopicDetail(topic);
     },
 
-    fetchAndShowTopicDetail: async (topic) => {
+    fetchAndShowTopicDetail: async (topic, seedItem = null) => {
         const detailBox = document.getElementById('searched-topic-detail');
         detailBox.classList.remove('hidden');
 
@@ -934,7 +1010,7 @@ export const UIController = {
         if (impactBox) impactBox.innerText = '正在判断热点在后续生成中的作用...';
         
         try {
-            const details = await engine.searchTopicContent(topic);
+            const details = await engine.searchTopicContent(topic, seedItem);
             
             currentSearchedTopicDetail = details;
             
@@ -944,14 +1020,20 @@ export const UIController = {
             if (newsBox) {
                 const results = details.webResults || [];
                 if (!results.length) {
-                    newsBox.innerHTML = '<div class="empty-state-mini"><p>没有拿到实时搜索结果。</p></div>';
+                    const queryText = details.searchQuery ? `实际检索词：${UIController.escapeHtml(details.searchQuery)}` : '';
+                    const errorText = details.searchError ? `；原因：${UIController.escapeHtml(details.searchError)}` : '';
+                    newsBox.innerHTML = `<div class="empty-state-mini"><p>没有拿到实时搜索结果。${queryText ? `<br>${queryText}${errorText}` : ''}</p></div>`;
                 } else {
+                    const queryText = details.searchQuery
+                        ? `<div class="empty-state-mini" style="margin-bottom:8px;"><p>实际检索词：${UIController.escapeHtml(details.searchQuery)}</p></div>`
+                        : '';
                     newsBox.innerHTML = results.map((item, i) => `
                         <a class="topic-news-item" href="${UIController.escapeHtml(item.url || '#')}" target="_blank" rel="noopener noreferrer">
                             <strong>${i + 1}. ${UIController.escapeHtml(item.title || '')}</strong>
                             <span>${UIController.escapeHtml(item.source || '实时搜索')} ${item.publishedAt ? `｜${UIController.escapeHtml(item.publishedAt)}` : ''}</span>
                         </a>
                     `).join('');
+                    newsBox.innerHTML = queryText + newsBox.innerHTML;
                 }
             }
         } catch (e) {
@@ -1411,7 +1493,7 @@ export const UIController = {
             return;
         }
 
-        if (profile.alreadySavedOnServer) {
+        if (profile.alreadySavedOnServer && profile.filename) {
             if (!isAuto) {
                 alert(`分析报告已保存到项目 style_extraction 目录下：\n${profile.filename}.json`);
             }
@@ -1438,10 +1520,13 @@ export const UIController = {
         if (link) {
             // 通过链接 / 账号名分析
             platformName = platformMap[platformVal] || platformVal;
-            accountName = link;
+            accountName = UIController.getProfileReportAccountName(profile, link);
         } else {
             // 通过代表帖子分析
-            accountName = document.getElementById('acc-niche')?.value.trim() || profile.positioning || profile.account_positioning || '未命名';
+            accountName = UIController.getProfileReportAccountName(
+                profile,
+                document.getElementById('acc-niche')?.value.trim()
+            );
             platformName = '手动导入';
         }
 
@@ -1462,16 +1547,46 @@ export const UIController = {
             const saved = await ProfileManager.saveProfile(profileObj);
             profile.id = saved.id;
             profile.filename = saved.filename;
-            profile.alreadySavedOnServer = true;
+            profile.alreadySavedOnServer = !!saved.savedOnServer;
             
             if (!isAuto) {
-                alert(`分析报告已保存到项目 style_extraction 目录下：\n${saved.filename}.json`);
+                if (saved.savedOnServer && saved.filename) {
+                    alert(`分析报告已保存到项目 style_extraction 目录下：\n${saved.filename}.json`);
+                } else {
+                    alert('后端保存接口没有返回有效文件名，报告仅暂存到浏览器本地缓存。请检查本地服务是否正常运行。');
+                }
             }
             UIController.renderSavedProfilesList();
         } catch (e) {
             console.error('Failed to save profile:', e);
             if (!isAuto) alert(`保存失败: ${e.message}`);
         }
+    },
+
+    getProfileReportAccountName: (profile, fallback = '') => {
+        const clean = (value) => (typeof value === 'string' ? value.trim() : '');
+        const candidates = [
+            clean(profile?.searchName),
+            clean(profile?.niche),
+            clean(profile?.name)?.split('-')[0],
+            clean(profile?.account_name),
+            clean(profile?.author),
+            clean(profile?.positioning),
+            clean(profile?.account_positioning),
+            clean(fallback)
+        ].filter(Boolean);
+
+        let name = candidates.find(item => item && !/^https?:\/\//i.test(item)) || candidates[0] || '未命名';
+        if (/^https?:\/\//i.test(name)) {
+            try {
+                const url = new URL(name);
+                const parts = url.pathname.split('/').filter(Boolean);
+                name = parts[parts.length - 1] || url.hostname.replace(/^www\./, '') || '未命名';
+            } catch (e) {
+                name = name.replace(/^https?:\/\//i, '').split(/[/?#]/)[0] || '未命名';
+            }
+        }
+        return name.slice(0, 40) || '未命名';
     },
 
     loadSavedProfile: async (id) => {

@@ -97,7 +97,7 @@ class ApiHandler(http.server.SimpleHTTPRequestHandler):
         self.write_json(service.run(data.get("payload", {})))
 
     def handle_search_topic_news(self, data):
-        result = search_topic_news(data.get("query", "").strip(), data.get("limit", 6))
+        result = search_topic_news(data.get("query", "").strip(), data.get("limit", 6), config=data.get("config", {}))
         self.write_json({"status": "success", **result})
 
     def handle_scrape_wechat(self, data):
