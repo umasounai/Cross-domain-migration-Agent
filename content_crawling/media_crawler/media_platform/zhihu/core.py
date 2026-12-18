@@ -24,6 +24,7 @@ import os
 # import random  # Removed as we now use fixed config.CRAWLER_MAX_SLEEP_SEC intervals
 from asyncio import Task
 from typing import Dict, List, Optional, Tuple, cast
+from urllib.parse import urlparse
 
 from playwright.async_api import (
     BrowserContext,
@@ -261,7 +262,11 @@ class ZhihuCrawler(AbstractCrawler):
             utils.logger.info(
                 f"[ZhihuCrawler.get_creators_and_notes] Begin get creator {user_link}"
             )
-            user_url_token = user_link.split("/")[-1]
+            parts = [part for part in urlparse(user_link).path.split("/") if part]
+            if len(parts) < 2 or parts[0] not in {"people", "org"}:
+                utils.logger.warning(f"[ZhihuCrawler.get_creators_and_notes] Invalid creator URL: {user_link}")
+                continue
+            user_url_token = parts[1]
             # get creator detail info from web html content
             createor_info: ZhihuCreator = await self.zhihu_client.get_creator_info(
                 url_token=user_url_token

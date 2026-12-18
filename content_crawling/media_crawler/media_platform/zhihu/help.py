@@ -147,6 +147,9 @@ class ZhihuExtractor:
         res.updated_time = article.get("updated_time", 0) or article.get("updated", 0)
         res.voteup_count = article.get("voteup_count", 0)
         res.comment_count = article.get("comment_count", 0)
+        for field in ("read_count", "view_count", "visits_count"):
+            if article.get(field) is not None:
+                setattr(res, field, article[field])
 
         # extract author info
         author_info = self._extract_content_or_comment_author(article.get("author"))

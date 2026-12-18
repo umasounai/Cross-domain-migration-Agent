@@ -29,7 +29,9 @@ ${content}
   "structure": ["步骤1", "步骤2", "步骤3"],
   "driver": "..."
 }`;
-        const rawRes = await LLMService.callLLM(userPrompt, systemPrompt);
-        return JsonUtils.cleanAndParseJSON(rawRes);
+        const rawRes = await LLMService.callLLM(userPrompt, systemPrompt, { stage: 'analyze' });
+        const result = JsonUtils.cleanAndParseJSON(rawRes);
+        if (!Array.isArray(result.structure)) throw new Error('骨架结构格式无效，请重试');
+        return { ...result, title, topic: result.topic || title };
     }
 }

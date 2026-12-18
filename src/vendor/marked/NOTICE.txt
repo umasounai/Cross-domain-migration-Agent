@@ -1,0 +1,6 @@
+Marked 18.4.1
+Upstream: https://github.com/markedjs/marked
+Source package: https://registry.npmjs.org/marked/-/marked-18.4.1.tgz
+Integrity: sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==
+License: MIT (see LICENSE)
+Vendored unchanged; served locally without a runtime CDN dependency.

@@ -21,7 +21,7 @@
 # Zhihu platform configuration
 
 # Specify Zhihu user URL list
-ZHIHU_CREATOR_URL_LIST = ["https://www.zhihu.com/people/xiangshiqiche"]
+ZHIHU_CREATOR_URL_LIST = ["https://www.zhihu.com/people/liao-zhu-41"]
 
 # Specify Zhihu ID list
 ZHIHU_SPECIFIED_ID_LIST = ["https://www.zhihu.com/question/14621542226/answer/2048507981277532510"]

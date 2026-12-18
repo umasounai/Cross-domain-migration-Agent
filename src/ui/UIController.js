@@ -1,6 +1,8 @@
 import { ConfigManager } from '../core/ConfigManager.js';
 import { PromptLibrary } from '../data/PromptLibrary.js';
 import { ProfileManager } from '../core/ProfileManager.js';
+import { AgentPanel } from './AgentPanel.js';
+import { StyleExtractor } from '../workflow/StyleExtractor.js';
 
 // Will be initialized in init()
 let engine = null;
@@ -21,6 +23,14 @@ export const UIController = {
         engine = workflowEngine;
         ConfigManager.loadConfigs();
         UIController.initEventListeners();
+        new AgentPanel(engine);
+        const guard = (action) => async () => {
+            const buttons = ['btn-run-generation', 'btn-send-refinement'].map(id => document.getElementById(id)).filter(Boolean);
+            if (buttons.some(button => button.disabled)) return;
+            buttons.forEach(button => button.disabled = true);
+            try { await action(); }
+            finally { buttons.forEach(button => button.disabled = false); }
+        };
         UIController.updateProviderStatusText();
         UIController.renderConfigsList();
         UIController.selectConfig(ConfigManager.getActiveConfig().id);
@@ -35,7 +45,7 @@ export const UIController = {
         window.handleStyleAction = UIController.handleStyleAction;
         window.loadViralPreset = UIController.loadViralPreset;
         window.analyzeViralSkeleton = UIController.analyzeViralSkeleton;
-        window.runFinalGeneration = UIController.runFinalGeneration;
+        window.runFinalGeneration = guard(UIController.runFinalGeneration);
         window.copyFinalPost = UIController.copyFinalPost;
         window.closeSettingsModal = UIController.closeSettingsModal;
         window.createNewConfig = UIController.createNewConfig;
@@ -53,7 +63,7 @@ export const UIController = {
         window.saveCurrentProfile = UIController.saveCurrentProfile;
         window.loadSavedProfile = UIController.loadSavedProfile;
         window.deleteSavedProfile = UIController.deleteSavedProfile;
-        window.sendRefinementPrompt = UIController.sendRefinementPrompt;
+        window.sendRefinementPrompt = guard(UIController.sendRefinementPrompt);
         window.directGenerateFromTopic = UIController.directGenerateFromTopic;
         window.addSearchLog = UIController.addSearchLog;
         window.toggleResultTab = UIController.toggleResultTab;
@@ -788,7 +798,8 @@ export const UIController = {
             const meta = document.createElement('div');
             meta.className = 'empty-state-mini';
             meta.style.cssText = 'grid-column:1/-1;font-size:12px;color:var(--color-text-muted);padding:2px 0 8px 0;';
-            meta.textContent = `本次检索词：${opts.searchQueries.join('、')}`;
+            const period = opts.windowDays ? `近 ${opts.windowDays} 天 · ` : '';
+            meta.textContent = `${period}检索词：${opts.searchQueries.join('、')}`;
             container.appendChild(meta);
         }
         (items || []).forEach((item) => {
@@ -796,15 +807,14 @@ export const UIController = {
             if (!title) return;
             const chip = document.createElement('div');
             chip.className = 'topic-chip';
-            const sourceLine = item.platformName || item.source || '';
-            const snippet = item.snippet || item.reason || item.usageSuggestion || '';
+            const sourceLine = [item.platformName || item.source, item.publishedAt].filter(Boolean).join(' · ');
             chip.innerHTML = `
                 <span class="topic-text">${UIController.escapeHtml(title)}</span>
                 ${sourceLine ? `<small style="display:block;grid-column:1/-1;margin-top:4px;color:var(--color-text-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${UIController.escapeHtml(sourceLine)}</small>` : ''}
             `;
             if (item.usageSuggestion || item.platformName || item.reason || item.snippet) {
                 chip.title = [
-                    item.platformName ? `来源: ${item.platformName}#${item.rank ?? ''}` : '',
+                    item.platformName ? `来源: ${item.platformName}` : '',
                     item.publishedAt ? `时间: ${item.publishedAt}` : '',
                     item.searchQuery ? `检索词: ${item.searchQuery}` : '',
                     item.snippet || '',
@@ -901,7 +911,7 @@ export const UIController = {
 
         if (reset) UIController._shownTrendTitles = [];
 
-        container.innerHTML = '<div class="loading-state-mini" style="grid-column:1/-1;text-align:center;padding:20px;font-size:12px;color:var(--color-text-muted);"><div class="spinner" style="width:20px;height:20px;margin:0 auto 10px auto;"></div>正在用 AI 语义筛选账号相关热点...</div>';
+        container.innerHTML = '<div class="loading-state-mini" style="grid-column:1/-1;text-align:center;padding:20px;font-size:12px;color:var(--color-text-muted);"><div class="spinner" style="width:20px;height:20px;margin:0 auto 10px auto;"></div>正在搜索近期网页并筛选账号选题...</div>';
         UIController._setRefreshTopicsDisabled(true);
 
         try {
@@ -914,9 +924,10 @@ export const UIController = {
                 return;
             }
 
-            // 优先 TrendRadar + LLM 语义筛选：读取与账号相关的真实热点
             let trendItems = [];
             let hasMore = false;
+            let windowDays;
+            let searchError = '';
             try {
                 const trendContext = UIController.buildAccountTrendContext(profile);
                 const trendResult = await engine.runSkillA({
@@ -924,18 +935,20 @@ export const UIController = {
                     targetDomain: trendContext.targetDomain,
                     userHistory: trendContext.userHistory,
                     accountProfile: trendContext.accountProfile,
-                    runTrendradar: true,
                     excludeTitles: UIController._shownTrendTitles,
                     pageSize: 8
                 });
                 trendItems = trendResult?.trendInsights?.items || [];
                 hasMore = !!trendResult?.trendInsights?.has_more;
+                windowDays = trendResult?.trendInsights?.search_window_days;
+                searchError = trendResult?.trendInsights?.search_error || '';
                 const searchQueries = trendResult?.trendInsights?.search_queries
                     || trendResult?.sourceMeta?.sourceInfo?.trends?.searchQueries
                     || [];
                 UIController._lastTrendSearchQueries = Array.isArray(searchQueries) ? searchQueries : [];
             } catch (trendErr) {
-                console.warn('TrendRadar 热点读取失败，回退 LLM 话题:', trendErr);
+                console.warn('近期网页检索失败:', trendErr);
+                searchError = trendErr.message || '网页搜索暂不可用。';
                 UIController._lastTrendSearchQueries = [];
             }
 
@@ -949,18 +962,20 @@ export const UIController = {
                 trendItems.forEach(it => { if (it.title) UIController._shownTrendTitles.push(it.title); });
                 UIController.renderRecommendedTopicChips(container, trendItems, {
                     hasMore,
+                    windowDays,
                     searchQueries: UIController._lastTrendSearchQueries
                 });
                 return;
             }
 
             UIController.renderRecommendedTopicChips(container, [], {
+                windowDays,
                 searchQueries: UIController._lastTrendSearchQueries
             });
             const note = document.createElement('div');
             note.className = 'empty-state-mini';
             note.style.cssText = 'grid-column:1/-1;';
-            note.innerHTML = '<p>没有找到足够相关的真实热点。可以换一批，或在下方手动输入更宽的领域词继续搜索。</p>';
+            note.textContent = ['本次没有找到与账号足够相关的近期线索。', searchError, '也可以在下方输入具体主题继续搜索。'].filter(Boolean).join(' ');
             container.appendChild(note);
         } catch (e) {
             container.innerHTML = `
@@ -1065,7 +1080,7 @@ export const UIController = {
         viralMode = 'manual';
         UIController.syncStep3Summary();
         UIController.goToStep(3);
-        setTimeout(() => UIController.runFinalGeneration(), 300);
+        setTimeout(() => window.runFinalGeneration(), 300);
     },
 
     directGenerateFromTopic: () => {
@@ -1095,7 +1110,7 @@ export const UIController = {
 
         // Auto-run first generation to show a draft immediately
         setTimeout(() => {
-            UIController.runFinalGeneration();
+            window.runFinalGeneration();
         }, 300);
     },
 
@@ -1123,7 +1138,7 @@ export const UIController = {
         UIController.syncStep3Summary();
         UIController.goToStep(3);
         // 这是用户明确点击的“生成”动作，直接出初稿
-        setTimeout(() => UIController.runFinalGeneration(), 300);
+        setTimeout(() => window.runFinalGeneration(), 300);
     },
 
     goToHotTopics: () => {
@@ -1175,21 +1190,13 @@ export const UIController = {
                     UIController.displayViralResults();
                 }, 1500);
             } else {
-                const result = await engine.runSkillA({
-                    mode: 'viral_skeleton',
-                    viralUrl,
-                    manualViralText: content,
-                    targetDomain: document.getElementById('skill-a-target-domain')?.value.trim() || document.getElementById('acc-niche')?.value.trim() || '',
-                    desiredTone: document.getElementById('skill-a-desired-tone')?.value.trim() || '',
-                    userHistory: document.getElementById('acc-posts')?.value.trim() || '',
-                    runTrendradar: document.getElementById('skill-a-run-trendradar')?.checked || false,
-                    fetchComments: document.getElementById('skill-a-fetch-comments')?.checked || false,
-                    commentLimit: 10
-                });
-                lastSkillAResult = result;
-                if (result.cleanInputs?.viral_text_clean) {
-                    document.getElementById('viral-content').value = result.cleanInputs.viral_text_clean;
+                let article = { title: content.split('\n')[0]?.slice(0, 80) || '参考内容', content };
+                if (viralUrl) {
+                    try { article = await StyleExtractor.collectPost(viralUrl, document.getElementById('viral-collection-strategy')?.value || 'auto'); }
+                    catch (error) { if (!content) throw error; }
                 }
+                document.getElementById('viral-content').value = article.content;
+                await engine.decomposeViralSkeleton(article.title || '参考内容', article.content);
                 UIController.displayViralResults();
             }
         } catch (e) {
@@ -1245,7 +1252,7 @@ export const UIController = {
         }
         if (options.autoGenerate === true) {
             setTimeout(() => {
-                UIController.runFinalGeneration();
+                window.runFinalGeneration();
             }, 300);
         }
     },
@@ -1368,7 +1375,7 @@ export const UIController = {
                 finalBox.innerHTML = `<div class="loading-state"><div class="spinner"></div><h4>正在结合反思意见进行成品润色...</h4></div>`;
                 const final = await engine.polishDraft(draft, critiques, topic);
 
-                document.querySelectorAll('#critique-list li').forEach(li => li.classList.add('fixed'));
+                // A rewrite is not proof that every critique was resolved.
                 UIController.typeText(finalBox, final, 6, () => {
                     window.polishedPost = final;
                     document.getElementById('btn-copy-final').disabled = false;
@@ -1468,7 +1475,9 @@ export const UIController = {
             }, 1200);
         } else {
             try {
-                const refinedDraft = await engine.refineDraft(currentDraft, prompt, topic);
+                const refinedDraft = await engine.refineDraft(currentDraft, prompt, topic, {
+                    remember: document.getElementById('remember-refinement')?.checked || false
+                });
                 window.polishedPost = refinedDraft;
                 
                 // Type refined text
@@ -1622,6 +1631,7 @@ export const UIController = {
             // Tag already saved status to prevent auto-save loop
             profileObj.profile.alreadySavedOnServer = true;
             profileObj.profile.id = profileObj.id;
+            profileObj.profile.accountId = profileObj.accountId || profileObj.profile.accountId || profileObj.id;
             profileObj.profile.name = profileObj.name;
             profileObj.profile.filename = profileObj.filename;
             profileObj.profile.articles = profileObj.articles || [];

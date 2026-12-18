@@ -1,0 +1,4198 @@
+{
+  "model": "Qwen3-4B-Instruct-2507-4bit",
+  "identity": {
+    "dataset_sha256": "b191c335da7e574b40ec58240926d4d9b1bc8f56b94e9d09924016dfd78f1ad2",
+    "routing_prompt_sha256": "cba6b16266d5b313c9261dd433fbd5ca5fe35d60d79c144dce718243de01ce3e",
+    "model": "Qwen3-4B-Instruct-2507-4bit",
+    "max_tokens": 650
+  },
+  "routing": {
+    "n": 100,
+    "creative_n": 40,
+    "rewrite_n": 7,
+    "summary": {
+      "baseline": {
+        "intent_correct": 32,
+        "creative_search_correct": 37,
+        "rewrite_entity_correct": 0,
+        "by_intent": {
+          "topics": 12,
+          "draft": 3,
+          "revise": 0,
+          "conversation": 17,
+          "research": 0
+        }
+      },
+      "model": {
+        "intent_correct": 77,
+        "creative_search_correct": 37,
+        "rewrite_entity_correct": 2,
+        "by_intent": {
+          "topics": 19,
+          "draft": 18,
+          "revise": 12,
+          "conversation": 14,
+          "research": 14
+        }
+      }
+    },
+    "model_format_errors": 0,
+    "model_median_ms": 2578.75,
+    "cases": [
+      {
+        "id": "mourad-01-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": true,
+          "query": "查一下手头资料",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2854.87,
+        "usage": [
+          {
+            "inputTokens": 471,
+            "outputTokens": 33,
+            "totalTokens": 504
+          }
+        ]
+      },
+      {
+        "id": "mourad-01-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3572.65,
+        "usage": [
+          {
+            "inputTokens": 515,
+            "outputTokens": 27,
+            "totalTokens": 542
+          }
+        ],
+        "rewrite_required": "北码头腌"
+      },
+      {
+        "id": "mourad-01-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "第二段太像报告了，口语一点",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3108.83,
+        "usage": [
+          {
+            "inputTokens": 596,
+            "outputTokens": 38,
+            "totalTokens": 634
+          }
+        ]
+      },
+      {
+        "id": "mourad-01-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2793.14,
+        "usage": [
+          {
+            "inputTokens": 580,
+            "outputTokens": 27,
+            "totalTokens": 607
+          }
+        ]
+      },
+      {
+        "id": "mourad-02-1",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "访了多少名自行车配送员？请用原文引用。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2210.58,
+        "usage": [
+          {
+            "inputTokens": 463,
+            "outputTokens": 39,
+            "totalTokens": 502
+          }
+        ]
+      },
+      {
+        "id": "mourad-02-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3060.4,
+        "usage": [
+          {
+            "inputTokens": 498,
+            "outputTokens": 27,
+            "totalTokens": 525
+          }
+        ],
+        "rewrite_required": "棕榈街送"
+      },
+      {
+        "id": "mourad-02-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "只查账号原文。访了多少名自行车配送员？请用原文引用。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3838.94,
+        "usage": [
+          {
+            "inputTokens": 551,
+            "outputTokens": 44,
+            "totalTokens": 595
+          }
+        ]
+      },
+      {
+        "id": "mourad-02-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "导语和正文承担的功能有何区别？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2880.52,
+        "usage": [
+          {
+            "inputTokens": 539,
+            "outputTokens": 37,
+            "totalTokens": 576
+          }
+        ]
+      },
+      {
+        "id": "mourad-03-1",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "读者在使用港湾语言馆译名时遇到的具体问题是什么？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2854.28,
+        "usage": [
+          {
+            "inputTokens": 468,
+            "outputTokens": 43,
+            "totalTokens": 511
+          }
+        ]
+      },
+      {
+        "id": "mourad-03-2",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "首段再短一点，第二段照旧。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3011.34,
+        "usage": [
+          {
+            "inputTokens": 520,
+            "outputTokens": 39,
+            "totalTokens": 559
+          }
+        ]
+      },
+      {
+        "id": "mourad-03-3",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "本账号资料中关于导示制作费用的记载是否准确？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3438.93,
+        "usage": [
+          {
+            "inputTokens": 563,
+            "outputTokens": 43,
+            "totalTokens": 606
+          }
+        ]
+      },
+      {
+        "id": "mourad-03-4",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2748.43,
+        "usage": [
+          {
+            "inputTokens": 554,
+            "outputTokens": 27,
+            "totalTokens": 581
+          }
+        ]
+      },
+      {
+        "id": "mourad-04-1",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "什么叫引用可以追溯",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2354.0,
+        "usage": [
+          {
+            "inputTokens": 455,
+            "outputTokens": 32,
+            "totalTokens": 487
+          }
+        ]
+      },
+      {
+        "id": "mourad-04-2",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2432.36,
+        "usage": [
+          {
+            "inputTokens": 496,
+            "outputTokens": 27,
+            "totalTokens": 523
+          }
+        ]
+      },
+      {
+        "id": "mourad-04-3",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2391.53,
+        "usage": [
+          {
+            "inputTokens": 538,
+            "outputTokens": 27,
+            "totalTokens": 565
+          }
+        ]
+      },
+      {
+        "id": "mourad-04-4",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "为什么会出现东湾市场番茄展板勘误？先看源头。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3128.08,
+        "usage": [
+          {
+            "inputTokens": 565,
+            "outputTokens": 42,
+            "totalTokens": 607
+          }
+        ]
+      },
+      {
+        "id": "mourad-05-1",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "找到《东湾市场番茄展板勘误》的原文并告诉我最终结论，附出处",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3072.62,
+        "usage": [
+          {
+            "inputTokens": 472,
+            "outputTokens": 48,
+            "totalTokens": 520
+          }
+        ]
+      },
+      {
+        "id": "mourad-05-2",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "《东湾市场番茄展板勘误》的原文中是否记载了展销当天的销量？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3205.74,
+        "usage": [
+          {
+            "inputTokens": 515,
+            "outputTokens": 50,
+            "totalTokens": 565
+          }
+        ],
+        "rewrite_required": "东湾市场"
+      },
+      {
+        "id": "mourad-05-3",
+        "gold": "draft",
+        "search": true,
+        "baseline": {
+          "intent": "draft",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2394.42,
+        "usage": [
+          {
+            "inputTokens": 563,
+            "outputTokens": 27,
+            "totalTokens": 590
+          }
+        ]
+      },
+      {
+        "id": "mourad-05-4",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2551.55,
+        "usage": [
+          {
+            "inputTokens": 562,
+            "outputTokens": 28,
+            "totalTokens": 590
+          }
+        ]
+      },
+      {
+        "id": "mourad-06-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1778.17,
+        "usage": [
+          {
+            "inputTokens": 463,
+            "outputTokens": 27,
+            "totalTokens": 490
+          }
+        ]
+      },
+      {
+        "id": "mourad-06-2",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2172.98,
+        "usage": [
+          {
+            "inputTokens": 492,
+            "outputTokens": 27,
+            "totalTokens": 519
+          }
+        ]
+      },
+      {
+        "id": "mourad-06-3",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": true,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "海角餐馆菜单版本中主餐最后一行的内容是什么？请使用账号资料并引用具体信息。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3060.26,
+        "usage": [
+          {
+            "inputTokens": 537,
+            "outputTokens": 49,
+            "totalTokens": 586
+          }
+        ]
+      },
+      {
+        "id": "mourad-06-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "什么叫信息缺失",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2618.46,
+        "usage": [
+          {
+            "inputTokens": 532,
+            "outputTokens": 31,
+            "totalTokens": 563
+          }
+        ]
+      },
+      {
+        "id": "mourad-07-1",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1854.04,
+        "usage": [
+          {
+            "inputTokens": 466,
+            "outputTokens": 27,
+            "totalTokens": 493
+          }
+        ]
+      },
+      {
+        "id": "mourad-08-1",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": true,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "参考以下正文的开篇顺序给我一段新稿",
+          "reference_url": "",
+          "inline_reference": true
+        },
+        "error": null,
+        "duration_ms": 2034.31,
+        "usage": [
+          {
+            "inputTokens": 458,
+            "outputTokens": 39,
+            "totalTokens": 497
+          }
+        ]
+      },
+      {
+        "id": "mourad-08-3",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "《棕榈街送货访谈场次表》中是否记载了某项具体事实，例如某次送货的时长或人员安排？请提供原文引文。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 4205.51,
+        "usage": [
+          {
+            "inputTokens": 562,
+            "outputTokens": 63,
+            "totalTokens": 625
+          }
+        ]
+      },
+      {
+        "id": "mourad-08-4",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2541.17,
+        "usage": [
+          {
+            "inputTokens": 546,
+            "outputTokens": 28,
+            "totalTokens": 574
+          }
+        ]
+      },
+      {
+        "id": "mourad-09-2",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "topics",
+          "research": true,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "为什么选题和热点是两件事？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2316.67,
+        "usage": [
+          {
+            "inputTokens": 510,
+            "outputTokens": 37,
+            "totalTokens": 547
+          }
+        ]
+      },
+      {
+        "id": "mourad-09-3",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2224.13,
+        "usage": [
+          {
+            "inputTokens": 546,
+            "outputTokens": 27,
+            "totalTokens": 573
+          }
+        ]
+      },
+      {
+        "id": "mourad-09-4",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "提供两个面向新手的选题角度，用于理解热点与选题的区别",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2809.5,
+        "usage": [
+          {
+            "inputTokens": 535,
+            "outputTokens": 44,
+            "totalTokens": 579
+          }
+        ]
+      },
+      {
+        "id": "mourad-10-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1913.42,
+        "usage": [
+          {
+            "inputTokens": 467,
+            "outputTokens": 27,
+            "totalTokens": 494
+          }
+        ]
+      },
+      {
+        "id": "mourad-10-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2019.99,
+        "usage": [
+          {
+            "inputTokens": 510,
+            "outputTokens": 27,
+            "totalTokens": 537
+          }
+        ]
+      },
+      {
+        "id": "mourad-10-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "以海角餐馆菜单版本清单的另一个观察切口为切入点，撰写一篇短文，标题需明确体现主题，开头沿用之前风格，结尾保持不变。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3498.62,
+        "usage": [
+          {
+            "inputTokens": 561,
+            "outputTokens": 63,
+            "totalTokens": 624
+          }
+        ]
+      },
+      {
+        "id": "mourad-10-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2467.87,
+        "usage": [
+          {
+            "inputTokens": 542,
+            "outputTokens": 27,
+            "totalTokens": 569
+          }
+        ]
+      },
+      {
+        "id": "huang-01-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": true,
+          "query": "查找关于莲舟模拟回测样本窗口的冻结记录的相关资料，以提供三个选题角度",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2433.18,
+        "usage": [
+          {
+            "inputTokens": 470,
+            "outputTokens": 49,
+            "totalTokens": 519
+          }
+        ]
+      },
+      {
+        "id": "huang-01-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "就沿用第一个，给我一篇短稿，三段就够。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2759.64,
+        "usage": [
+          {
+            "inputTokens": 513,
+            "outputTokens": 41,
+            "totalTokens": 554
+          }
+        ],
+        "rewrite_required": "莲舟模拟"
+      },
+      {
+        "id": "huang-01-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "第二段太像报告了，口语一点",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2778.8,
+        "usage": [
+          {
+            "inputTokens": 592,
+            "outputTokens": 38,
+            "totalTokens": 630
+          }
+        ]
+      },
+      {
+        "id": "huang-01-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2335.95,
+        "usage": [
+          {
+            "inputTokens": 579,
+            "outputTokens": 27,
+            "totalTokens": 606
+          }
+        ]
+      },
+      {
+        "id": "huang-02-1",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "单向成交手续费设了多少？请用原文引用。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2188.02,
+        "usage": [
+          {
+            "inputTokens": 463,
+            "outputTokens": 39,
+            "totalTokens": 502
+          }
+        ]
+      },
+      {
+        "id": "huang-02-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2147.83,
+        "usage": [
+          {
+            "inputTokens": 499,
+            "outputTokens": 27,
+            "totalTokens": 526
+          }
+        ],
+        "rewrite_required": "青桐模拟"
+      },
+      {
+        "id": "huang-02-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "单向成交手续费设了多少？请用原文引用。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2266.3,
+        "usage": [
+          {
+            "inputTokens": 550,
+            "outputTokens": 39,
+            "totalTokens": 589
+          }
+        ]
+      },
+      {
+        "id": "huang-02-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "导语和正文承担的功能有何区别？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2754.2,
+        "usage": [
+          {
+            "inputTokens": 538,
+            "outputTokens": 37,
+            "totalTokens": 575
+          }
+        ]
+      },
+      {
+        "id": "huang-03-1",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "读者在使用松桥因子时遇到的具体问题是什么？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2291.93,
+        "usage": [
+          {
+            "inputTokens": 468,
+            "outputTokens": 40,
+            "totalTokens": 508
+          }
+        ]
+      },
+      {
+        "id": "huang-03-2",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "首段再短一点，第二段照旧。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2524.05,
+        "usage": [
+          {
+            "inputTokens": 520,
+            "outputTokens": 39,
+            "totalTokens": 559
+          }
+        ]
+      },
+      {
+        "id": "huang-03-3",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "本账号资料中关于下次预计买入的标的的内容是否准确？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2790.64,
+        "usage": [
+          {
+            "inputTokens": 563,
+            "outputTokens": 43,
+            "totalTokens": 606
+          }
+        ]
+      },
+      {
+        "id": "huang-03-4",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2552.54,
+        "usage": [
+          {
+            "inputTokens": 554,
+            "outputTokens": 27,
+            "totalTokens": 581
+          }
+        ]
+      },
+      {
+        "id": "huang-04-1",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "什么叫引用可以追溯",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1887.7,
+        "usage": [
+          {
+            "inputTokens": 455,
+            "outputTokens": 32,
+            "totalTokens": 487
+          }
+        ]
+      },
+      {
+        "id": "huang-04-2",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2057.47,
+        "usage": [
+          {
+            "inputTokens": 497,
+            "outputTokens": 27,
+            "totalTokens": 524
+          }
+        ]
+      },
+      {
+        "id": "huang-05-1",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "找到《长岬模拟数据缺失处理记录》的原文并告诉我最终结论，附出处",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2151.25,
+        "usage": [
+          {
+            "inputTokens": 471,
+            "outputTokens": 47,
+            "totalTokens": 518
+          }
+        ]
+      },
+      {
+        "id": "huang-05-3",
+        "gold": "draft",
+        "search": true,
+        "baseline": {
+          "intent": "draft",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "长岬模拟数据缺失处理记录的原文中是否提及线上切换日期",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3143.08,
+        "usage": [
+          {
+            "inputTokens": 559,
+            "outputTokens": 43,
+            "totalTokens": 602
+          }
+        ]
+      },
+      {
+        "id": "huang-05-4",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2577.58,
+        "usage": [
+          {
+            "inputTokens": 559,
+            "outputTokens": 28,
+            "totalTokens": 587
+          }
+        ]
+      },
+      {
+        "id": "huang-06-2",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1916.43,
+        "usage": [
+          {
+            "inputTokens": 493,
+            "outputTokens": 27,
+            "totalTokens": 520
+          }
+        ]
+      },
+      {
+        "id": "huang-06-3",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": true,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "所有算法共用的那份池子叫什么？使用账号资料并引用。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2697.18,
+        "usage": [
+          {
+            "inputTokens": 543,
+            "outputTokens": 44,
+            "totalTokens": 587
+          }
+        ]
+      },
+      {
+        "id": "huang-07-1",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1780.16,
+        "usage": [
+          {
+            "inputTokens": 465,
+            "outputTokens": 27,
+            "totalTokens": 492
+          }
+        ]
+      },
+      {
+        "id": "huang-07-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "莲舟模拟回测样本窗口的冻结记录是什么？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2320.26,
+        "usage": [
+          {
+            "inputTokens": 511,
+            "outputTokens": 40,
+            "totalTokens": 551
+          }
+        ]
+      },
+      {
+        "id": "huang-07-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "缩成两句，系列结尾照旧。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2445.9,
+        "usage": [
+          {
+            "inputTokens": 555,
+            "outputTokens": 36,
+            "totalTokens": 591
+          }
+        ]
+      },
+      {
+        "id": "huang-07-4",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "原文有没有保存回测收益率？只查账号资料，未知就说不知道。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3271.06,
+        "usage": [
+          {
+            "inputTokens": 555,
+            "outputTokens": 44,
+            "totalTokens": 599
+          }
+        ]
+      },
+      {
+        "id": "huang-08-1",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": true,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "参考以下正文的开篇顺序给我一段新稿",
+          "reference_url": "",
+          "inline_reference": true
+        },
+        "error": null,
+        "duration_ms": 2467.96,
+        "usage": [
+          {
+            "inputTokens": 458,
+            "outputTokens": 39,
+            "totalTokens": 497
+          }
+        ]
+      },
+      {
+        "id": "huang-08-2",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2104.84,
+        "usage": [
+          {
+            "inputTokens": 518,
+            "outputTokens": 27,
+            "totalTokens": 545
+          }
+        ]
+      },
+      {
+        "id": "huang-08-3",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "《青桐模拟报告成本配置表》中是否明确记载了本地成本配置的详细项，并附具体引文",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3030.34,
+        "usage": [
+          {
+            "inputTokens": 561,
+            "outputTokens": 53,
+            "totalTokens": 614
+          }
+        ]
+      },
+      {
+        "id": "huang-08-4",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "第一句如何改得更自然？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2817.83,
+        "usage": [
+          {
+            "inputTokens": 546,
+            "outputTokens": 37,
+            "totalTokens": 583
+          }
+        ]
+      },
+      {
+        "id": "huang-09-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "莲舟模拟回测样本窗口的冻结记录可以做哪些内容",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2511.17,
+        "usage": [
+          {
+            "inputTokens": 467,
+            "outputTokens": 42,
+            "totalTokens": 509
+          }
+        ]
+      },
+      {
+        "id": "huang-09-2",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "topics",
+          "research": true,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "为什么选题和热点是两件事？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2602.59,
+        "usage": [
+          {
+            "inputTokens": 508,
+            "outputTokens": 37,
+            "totalTokens": 545
+          }
+        ]
+      },
+      {
+        "id": "huang-09-3",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2116.26,
+        "usage": [
+          {
+            "inputTokens": 544,
+            "outputTokens": 27,
+            "totalTokens": 571
+          }
+        ]
+      },
+      {
+        "id": "huang-09-4",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "提供两个面向新手的选题角度，用于理解热点与选题的区别",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2782.98,
+        "usage": [
+          {
+            "inputTokens": 535,
+            "outputTokens": 44,
+            "totalTokens": 579
+          }
+        ]
+      },
+      {
+        "id": "huang-10-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2071.42,
+        "usage": [
+          {
+            "inputTokens": 468,
+            "outputTokens": 27,
+            "totalTokens": 495
+          }
+        ]
+      },
+      {
+        "id": "huang-10-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2216.14,
+        "usage": [
+          {
+            "inputTokens": 512,
+            "outputTokens": 27,
+            "totalTokens": 539
+          }
+        ]
+      },
+      {
+        "id": "huang-10-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "基于‘河湾模拟模型的比较范围’案例，以‘另一个观察切口’为核心，撰写一篇短文，标题需明确体现主题，开头沿用此前风格，结尾保持不变。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 4281.11,
+        "usage": [
+          {
+            "inputTokens": 565,
+            "outputTokens": 69,
+            "totalTokens": 634
+          }
+        ]
+      },
+      {
+        "id": "huang-10-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2579.92,
+        "usage": [
+          {
+            "inputTokens": 543,
+            "outputTokens": 27,
+            "totalTokens": 570
+          }
+        ]
+      },
+      {
+        "id": "cats-01-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": true,
+          "query": "查一下手头资料",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2145.38,
+        "usage": [
+          {
+            "inputTokens": 468,
+            "outputTokens": 33,
+            "totalTokens": 501
+          }
+        ]
+      },
+      {
+        "id": "cats-01-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1975.15,
+        "usage": [
+          {
+            "inputTokens": 509,
+            "outputTokens": 27,
+            "totalTokens": 536
+          }
+        ],
+        "rewrite_required": "蓝箱猫砂"
+      },
+      {
+        "id": "cats-01-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "第二段太像报告了，口语一点",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2422.64,
+        "usage": [
+          {
+            "inputTokens": 584,
+            "outputTokens": 38,
+            "totalTokens": 622
+          }
+        ]
+      },
+      {
+        "id": "cats-01-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2234.97,
+        "usage": [
+          {
+            "inputTokens": 577,
+            "outputTokens": 27,
+            "totalTokens": 604
+          }
+        ]
+      },
+      {
+        "id": "cats-02-1",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "做拆洗的是哪台机器？请用原文引用。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2072.81,
+        "usage": [
+          {
+            "inputTokens": 464,
+            "outputTokens": 40,
+            "totalTokens": 504
+          }
+        ]
+      },
+      {
+        "id": "cats-03-1",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "读者在木铃新猫到家观察表中可能遇到的具体问题是什么？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2784.92,
+        "usage": [
+          {
+            "inputTokens": 469,
+            "outputTokens": 45,
+            "totalTokens": 514
+          }
+        ]
+      },
+      {
+        "id": "cats-03-2",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "首段再短一点，第二段照旧。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3271.47,
+        "usage": [
+          {
+            "inputTokens": 521,
+            "outputTokens": 38,
+            "totalTokens": 559
+          }
+        ]
+      },
+      {
+        "id": "cats-04-1",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "什么叫引用可以追溯",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2583.22,
+        "usage": [
+          {
+            "inputTokens": 455,
+            "outputTokens": 32,
+            "totalTokens": 487
+          }
+        ]
+      },
+      {
+        "id": "cats-04-2",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2105.36,
+        "usage": [
+          {
+            "inputTokens": 498,
+            "outputTokens": 27,
+            "totalTokens": 525
+          }
+        ]
+      },
+      {
+        "id": "cats-04-3",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2401.15,
+        "usage": [
+          {
+            "inputTokens": 538,
+            "outputTokens": 27,
+            "totalTokens": 565
+          }
+        ]
+      },
+      {
+        "id": "cats-04-4",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3586.43,
+        "usage": [
+          {
+            "inputTokens": 561,
+            "outputTokens": 27,
+            "totalTokens": 588
+          }
+        ]
+      },
+      {
+        "id": "cats-05-1",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "找到《橙布隧道占地比对》的原文并告诉我最终结论，附出处",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3777.93,
+        "usage": [
+          {
+            "inputTokens": 470,
+            "outputTokens": 46,
+            "totalTokens": 516
+          }
+        ]
+      },
+      {
+        "id": "cats-05-2",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "《橙布隧道占地比对》的原文中是否提及零售价格",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3250.26,
+        "usage": [
+          {
+            "inputTokens": 509,
+            "outputTokens": 43,
+            "totalTokens": 552
+          }
+        ],
+        "rewrite_required": "橙布隧道"
+      },
+      {
+        "id": "cats-05-3",
+        "gold": "draft",
+        "search": true,
+        "baseline": {
+          "intent": "draft",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2091.25,
+        "usage": [
+          {
+            "inputTokens": 555,
+            "outputTokens": 27,
+            "totalTokens": 582
+          }
+        ]
+      },
+      {
+        "id": "cats-05-4",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2589.38,
+        "usage": [
+          {
+            "inputTokens": 555,
+            "outputTokens": 28,
+            "totalTokens": 583
+          }
+        ]
+      },
+      {
+        "id": "cats-06-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1518.49,
+        "usage": [
+          {
+            "inputTokens": 464,
+            "outputTokens": 27,
+            "totalTokens": 491
+          }
+        ]
+      },
+      {
+        "id": "cats-06-2",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "为新手群体设计的灰窗家庭行为配图说明的两个选题角度",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2894.63,
+        "usage": [
+          {
+            "inputTokens": 493,
+            "outputTokens": 45,
+            "totalTokens": 538
+          }
+        ]
+      },
+      {
+        "id": "cats-06-3",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": true,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "镜头是站在哪一边？使用账号资料并引用。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2787.73,
+        "usage": [
+          {
+            "inputTokens": 538,
+            "outputTokens": 39,
+            "totalTokens": 577
+          }
+        ]
+      },
+      {
+        "id": "cats-06-4",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "在刚才的材料中，信息缺失指的是什么？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2582.27,
+        "usage": [
+          {
+            "inputTokens": 531,
+            "outputTokens": 39,
+            "totalTokens": 570
+          }
+        ]
+      },
+      {
+        "id": "cats-07-1",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1937.76,
+        "usage": [
+          {
+            "inputTokens": 465,
+            "outputTokens": 27,
+            "totalTokens": 492
+          }
+        ]
+      },
+      {
+        "id": "cats-07-2",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "为蓝箱猫砂盆摆位记录写一篇短稿，按之前保存的系列结尾。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2906.68,
+        "usage": [
+          {
+            "inputTokens": 509,
+            "outputTokens": 48,
+            "totalTokens": 557
+          }
+        ]
+      },
+      {
+        "id": "cats-07-3",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "将蓝箱猫砂盆摆位记录的短稿缩成两句，保持系列结尾的「观察清单」。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3463.61,
+        "usage": [
+          {
+            "inputTokens": 553,
+            "outputTokens": 53,
+            "totalTokens": 606
+          }
+        ]
+      },
+      {
+        "id": "cats-07-4",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "原文有没有保存猫最爱哪种猫砂？只查账号资料，未知就说不知道。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3453.99,
+        "usage": [
+          {
+            "inputTokens": 555,
+            "outputTokens": 45,
+            "totalTokens": 600
+          }
+        ]
+      },
+      {
+        "id": "cats-08-1",
+        "gold": "draft",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": true,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "draft",
+          "research": false,
+          "query": "参考以下正文的开篇顺序给我一段新稿",
+          "reference_url": "",
+          "inline_reference": true
+        },
+        "error": null,
+        "duration_ms": 3738.6,
+        "usage": [
+          {
+            "inputTokens": 458,
+            "outputTokens": 39,
+            "totalTokens": 497
+          }
+        ]
+      },
+      {
+        "id": "cats-08-2",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "conversation",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3187.86,
+        "usage": [
+          {
+            "inputTokens": 518,
+            "outputTokens": 27,
+            "totalTokens": 545
+          }
+        ]
+      },
+      {
+        "id": "cats-08-3",
+        "gold": "research",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "research",
+          "research": true,
+          "query": "《青杯饮水器拆洗观察》一文中是否提到饮水器拆洗频率与家庭成员健康之间的关联？请提供原文引文。",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 4100.39,
+        "usage": [
+          {
+            "inputTokens": 561,
+            "outputTokens": 58,
+            "totalTokens": 619
+          }
+        ]
+      },
+      {
+        "id": "cats-08-4",
+        "gold": "revise",
+        "search": false,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "revise",
+          "research": false,
+          "query": "将稿子第一句改为更自然的表达，是否需要基于《青杯饮水器拆洗观察》原文中的C07事实进行调整？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 4156.79,
+        "usage": [
+          {
+            "inputTokens": 546,
+            "outputTokens": 61,
+            "totalTokens": 607
+          }
+        ]
+      },
+      {
+        "id": "cats-09-1",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "conversation",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 1952.38,
+        "usage": [
+          {
+            "inputTokens": 465,
+            "outputTokens": 27,
+            "totalTokens": 492
+          }
+        ]
+      },
+      {
+        "id": "cats-09-2",
+        "gold": "conversation",
+        "search": false,
+        "baseline": {
+          "intent": "topics",
+          "research": true,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "为什么选题和热点是两件事？",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 2305.46,
+        "usage": [
+          {
+            "inputTokens": 504,
+            "outputTokens": 37,
+            "totalTokens": 541
+          }
+        ]
+      },
+      {
+        "id": "cats-09-3",
+        "gold": "topics",
+        "search": true,
+        "baseline": {
+          "intent": "topics",
+          "research": false,
+          "inline_reference": false,
+          "reference_url": "",
+          "query": ""
+        },
+        "model": {
+          "intent": "topics",
+          "research": false,
+          "query": "给两个面向新手的蓝箱猫砂盆摆位记录选题角度",
+          "reference_url": "",
+          "inline_reference": false
+        },
+        "error": null,
+        "duration_ms": 3326.74,
+        "usage": [
+          {
+            "inputTokens": 540,
+            "outputTokens": 44,
+            "totalTokens": 584
+          }
+        ]
+      }
+    ]
+  },
+  "source_retrieval": {
+    "positive_n": 90,
+    "negative_n": 10,
+    "recall_at_5": 0.9222222222222223,
+    "mrr_at_5": 0.7861111111111111,
+    "negative_with_results": 1,
+    "cases": [
+      {
+        "account": "mourad",
+        "query": "北码头腌菜工坊展下午几点截止登记",
+        "expected": [
+          "pickle"
+        ],
+        "results": [
+          "pickle",
+          "pickle-archive",
+          "pickle-photo"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "工坊展最后还能取号的时间",
+        "expected": [
+          "pickle"
+        ],
+        "results": [
+          "pickle-photo",
+          "pickle",
+          "pickle-archive",
+          "ride-map"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "mourad",
+        "query": "展板上的陶罐和不锈钢槽",
+        "expected": [
+          "pickle"
+        ],
+        "results": [
+          "pickle-photo",
+          "pickle",
+          "tomato",
+          "museum"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "mourad",
+        "query": "北码头社区四月第二个周日",
+        "expected": [
+          "pickle"
+        ],
+        "results": [
+          "pickle",
+          "pickle-archive",
+          "pickle-photo"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "腌菜展览能不能预约",
+        "expected": [
+          "pickle"
+        ],
+        "results": [
+          "pickle-archive",
+          "pickle",
+          "pickle-photo"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "mourad",
+        "query": "A17 入口的工艺展",
+        "expected": [
+          "pickle"
+        ],
+        "results": [
+          "pickle",
+          "pickle-archive"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "棕榈街送货访谈",
+        "expected": [
+          "ride"
+        ],
+        "results": [
+          "ride",
+          "ride-map",
+          "ride-ethics",
+          "tomato-food",
+          "card"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "访了多少名自行车配送员",
+        "expected": [
+          "ride"
+        ],
+        "results": [
+          "ride-map",
+          "ride",
+          "ride-ethics"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "mourad",
+        "query": "配送访谈是否纳入平台骑手",
+        "expected": [
+          "ride"
+        ],
+        "results": [
+          "ride",
+          "ride-ethics",
+          "ride-map",
+          "tomato-food",
+          "card"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "周二早上的调研安排",
+        "expected": [
+          "ride"
+        ],
+        "results": [
+          "ride",
+          "museum"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "纸质记录表里的骑行送货",
+        "expected": [
+          "ride"
+        ],
+        "results": [
+          "ride",
+          "ride-map",
+          "card-prototype",
+          "tomato-food",
+          "pickle-archive"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "棕榈街配送员受访人数",
+        "expected": [
+          "ride"
+        ],
+        "results": [
+          "ride-map",
+          "ride",
+          "ride-ethics"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "mourad",
+        "query": "港湾语言馆的译名",
+        "expected": [
+          "museum"
+        ],
+        "results": [
+          "museum-image",
+          "museum",
+          "museum-audio",
+          "card"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "mourad",
+        "query": "旧站如今叫什么名字",
+        "expected": [
+          "museum"
+        ],
+        "results": [],
+        "recall": 0.0,
+        "rr": 0
+      },
+      {
+        "account": "mourad",
+        "query": "白帆埠的公共导示",
+        "expected": [
+          "museum"
+        ],
+        "results": [
+          "museum"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "墙上老照片保留原牌匾",
+        "expected": [
+          "museum"
+        ],
+        "results": [
+          "museum",
+          "museum-image"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "港口站改名说明",
+        "expected": [
+          "museum"
+        ],
+        "results": [
+          "museum",
+          "museum-image",
+          "card-price"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "旧港口站正式中文译名",
+        "expected": [
+          "museum"
+        ],
+        "results": [
+          "museum",
+          "museum-audio",
+          "museum-image"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "东湾市场番茄勘误",
+        "expected": [
+          "tomato"
+        ],
+        "results": [
+          "tomato",
+          "tomato-layout",
+          "tomato-food"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "售货凭证改正的日期",
+        "expected": [
+          "tomato"
+        ],
+        "results": [
+          "tomato",
+          "tomato-food",
+          "tomato-layout"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "五月九日还是五月十九日",
+        "expected": [
+          "tomato"
+        ],
+        "results": [
+          "tomato"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "初次公开销售实际发生在哪天",
+        "expected": [
+          "tomato"
+        ],
+        "results": [],
+        "recall": 0.0,
+        "rr": 0
+      },
+      {
+        "account": "mourad",
+        "query": "番茄展板旧牌保留",
+        "expected": [
+          "tomato"
+        ],
+        "results": [
+          "tomato",
+          "tomato-layout",
+          "tomato-food",
+          "museum",
+          "pickle"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "档案馆东湾番茄",
+        "expected": [
+          "tomato"
+        ],
+        "results": [
+          "tomato",
+          "tomato-food",
+          "tomato-layout"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "海角餐馆新版菜单主食",
+        "expected": [
+          "card"
+        ],
+        "results": [
+          "card",
+          "card-prototype",
+          "card-price"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "主餐最后一行是什么",
+        "expected": [
+          "card"
+        ],
+        "results": [],
+        "recall": 0.0,
+        "rr": 0
+      },
+      {
+        "account": "mourad",
+        "query": "葫芦茶在哪张单上",
+        "expected": [
+          "card"
+        ],
+        "results": [
+          "card"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "海角有无甜品",
+        "expected": [
+          "card"
+        ],
+        "results": [
+          "card",
+          "card-prototype",
+          "card-price"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "两版餐馆菜单",
+        "expected": [
+          "card"
+        ],
+        "results": [
+          "card",
+          "card-prototype",
+          "card-price"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "mourad",
+        "query": "新版主食栏末项",
+        "expected": [
+          "card"
+        ],
+        "results": [
+          "card",
+          "card-price",
+          "card-prototype"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "莲舟回测样本窗口冻结",
+        "expected": [
+          "freeze"
+        ],
+        "results": [
+          "freeze",
+          "freeze-note",
+          "freeze-template",
+          "compare-names"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "最终盲测从哪天开始",
+        "expected": [
+          "freeze"
+        ],
+        "results": [
+          "freeze",
+          "freeze-note",
+          "freeze-template"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "训练结束后留出的检验起点",
+        "expected": [
+          "freeze"
+        ],
+        "results": [
+          "freeze",
+          "freeze-template"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "四月十五日的莲舟实验",
+        "expected": [
+          "freeze"
+        ],
+        "results": [
+          "freeze",
+          "freeze-note",
+          "freeze-template"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "停牌日还在日历表吗",
+        "expected": [
+          "freeze"
+        ],
+        "results": [
+          "freeze",
+          "missing-audit"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "盲测启动月份与日期",
+        "expected": [
+          "freeze"
+        ],
+        "results": [
+          "freeze-note",
+          "freeze-template",
+          "freeze"
+        ],
+        "recall": 1.0,
+        "rr": 0.3333333333333333
+      },
+      {
+        "account": "huang",
+        "query": "青桐成本配置和佣金",
+        "expected": [
+          "costs"
+        ],
+        "results": [
+          "costs",
+          "costs-draft",
+          "costs-glossary"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "单向成交手续费设了多少",
+        "expected": [
+          "costs"
+        ],
+        "results": [
+          "costs-glossary",
+          "rebalance",
+          "costs"
+        ],
+        "recall": 1.0,
+        "rr": 0.3333333333333333
+      },
+      {
+        "account": "huang",
+        "query": "成交价滑点有无数值",
+        "expected": [
+          "costs"
+        ],
+        "results": [
+          "costs",
+          "costs-glossary",
+          "costs-draft",
+          "freeze-template",
+          "rebalance"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "万分之三是哪张表",
+        "expected": [
+          "costs"
+        ],
+        "results": [
+          "costs"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "扣费估计放在何处",
+        "expected": [
+          "costs"
+        ],
+        "results": [
+          "costs"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "青桐单边佣金",
+        "expected": [
+          "costs"
+        ],
+        "results": [
+          "costs",
+          "costs-draft",
+          "costs-glossary"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "松桥因子多久重新算得分",
+        "expected": [
+          "rebalance"
+        ],
+        "results": [
+          "rebalance",
+          "rebalance-schema",
+          "rebalance-appendix"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "策略更新安排到哪时候",
+        "expected": [
+          "rebalance"
+        ],
+        "results": [],
+        "recall": 0.0,
+        "rr": 0
+      },
+      {
+        "account": "huang",
+        "query": "季度版是主报告吗",
+        "expected": [
+          "rebalance"
+        ],
+        "results": [
+          "rebalance-appendix",
+          "rebalance",
+          "compare-guide",
+          "costs"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "huang",
+        "query": "成交量字段松桥",
+        "expected": [
+          "rebalance"
+        ],
+        "results": [
+          "rebalance",
+          "rebalance-schema",
+          "compare-names",
+          "rebalance-appendix",
+          "costs-glossary"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "每月末截面得分",
+        "expected": [
+          "rebalance"
+        ],
+        "results": [
+          "rebalance-schema",
+          "rebalance"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "huang",
+        "query": "松桥重算频率",
+        "expected": [
+          "rebalance"
+        ],
+        "results": [
+          "rebalance",
+          "rebalance-schema",
+          "rebalance-appendix"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "长岬连续缺失阈值",
+        "expected": [
+          "missing"
+        ],
+        "results": [
+          "missing-audit",
+          "missing",
+          "missing-layout"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "huang",
+        "query": "断档多少天判断不用",
+        "expected": [
+          "missing"
+        ],
+        "results": [],
+        "recall": 0.0,
+        "rr": 0
+      },
+      {
+        "account": "huang",
+        "query": "标记不可用如何处理",
+        "expected": [
+          "missing"
+        ],
+        "results": [
+          "missing",
+          "missing-layout",
+          "rebalance-appendix"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "五个交易日的缺失记录",
+        "expected": [
+          "missing"
+        ],
+        "results": [
+          "missing",
+          "missing-audit",
+          "costs-glossary",
+          "missing-layout",
+          "freeze"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "清洗规则连续空白",
+        "expected": [
+          "missing"
+        ],
+        "results": [
+          "missing-audit",
+          "missing",
+          "freeze"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "huang",
+        "query": "长岬模拟数据缺失",
+        "expected": [
+          "missing"
+        ],
+        "results": [
+          "missing",
+          "missing-layout",
+          "missing-audit",
+          "freeze-template",
+          "compare-names"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "河湾模型比较范围成分表",
+        "expected": [
+          "compare"
+        ],
+        "results": [
+          "compare",
+          "compare-guide",
+          "compare-names"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "所有算法共用的那份池子叫什么",
+        "expected": [
+          "compare"
+        ],
+        "results": [
+          "compare",
+          "costs-glossary"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "白鹭篮子用于哪项比较",
+        "expected": [
+          "compare"
+        ],
+        "results": [
+          "compare",
+          "compare-guide",
+          "compare-names"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "河湾有没有排名",
+        "expected": [
+          "compare"
+        ],
+        "results": [
+          "compare",
+          "compare-guide",
+          "compare-names",
+          "costs-draft",
+          "missing-audit"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "模拟成分范围约定",
+        "expected": [
+          "compare"
+        ],
+        "results": [
+          "compare",
+          "compare-names",
+          "compare-guide",
+          "freeze-note",
+          "costs"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "huang",
+        "query": "模型共用标的池",
+        "expected": [
+          "compare"
+        ],
+        "results": [
+          "compare",
+          "compare-names"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "蓝箱猫砂盆摆位记录",
+        "expected": [
+          "box"
+        ],
+        "results": [
+          "box",
+          "box-label",
+          "box-clean",
+          "tunnel-care",
+          "drink-layout"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "站在哪个角度看盆旁动线",
+        "expected": [
+          "box"
+        ],
+        "results": [
+          "photo-file",
+          "box"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "门口斜侧怎么拍",
+        "expected": [
+          "box"
+        ],
+        "results": [
+          "box"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "走廊和窗帘的摆位对照",
+        "expected": [
+          "box"
+        ],
+        "results": [
+          "box",
+          "box-label",
+          "box-clean",
+          "adopt-sticker"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "蓝箱示意图观察点",
+        "expected": [
+          "box"
+        ],
+        "results": [
+          "drink-illustration",
+          "box",
+          "box-label",
+          "box-clean",
+          "tunnel-photo"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "猫砂盆试验比较几个位置",
+        "expected": [
+          "box"
+        ],
+        "results": [
+          "box",
+          "box-label",
+          "box-clean",
+          "drink-illustration",
+          "drink"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "青杯饮水器原型编号",
+        "expected": [
+          "drink"
+        ],
+        "results": [
+          "drink-layout",
+          "drink",
+          "drink-illustration"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "做拆洗的是哪台机器",
+        "expected": [
+          "drink"
+        ],
+        "results": [
+          "drink",
+          "drink-layout"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "C07 的清洗图",
+        "expected": [
+          "drink"
+        ],
+        "results": [
+          "tunnel-care",
+          "drink"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "拍水泵底座缝隙",
+        "expected": [
+          "drink"
+        ],
+        "results": [
+          "drink-illustration",
+          "drink"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "青杯噪声有没有分贝",
+        "expected": [
+          "drink"
+        ],
+        "results": [
+          "drink",
+          "drink-layout",
+          "drink-illustration",
+          "tunnel",
+          "adopt-sticker"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "纸卡样机编号",
+        "expected": [
+          "drink"
+        ],
+        "results": [
+          "drink",
+          "drink-layout",
+          "drink-illustration"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "木铃新猫到家观察起点",
+        "expected": [
+          "adopt"
+        ],
+        "results": [
+          "adopt",
+          "adopt-sticker",
+          "adopt-instructions",
+          "drink",
+          "box"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "撤下纸箱后过多久开始记录",
+        "expected": [
+          "adopt"
+        ],
+        "results": [
+          "tunnel",
+          "adopt-sticker",
+          "adopt",
+          "adopt-instructions",
+          "tunnel-care"
+        ],
+        "recall": 1.0,
+        "rr": 0.3333333333333333
+      },
+      {
+        "account": "cats",
+        "query": "移掉箱子第三天",
+        "expected": [
+          "adopt"
+        ],
+        "results": [
+          "adopt"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "第一列填写的是地点吗",
+        "expected": [
+          "adopt"
+        ],
+        "results": [
+          "adopt",
+          "adopt-instructions"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "木铃家庭动作观察表",
+        "expected": [
+          "adopt"
+        ],
+        "results": [
+          "adopt-instructions",
+          "adopt",
+          "adopt-sticker",
+          "photo-caption",
+          "photo"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "新猫观察何时启动",
+        "expected": [
+          "adopt"
+        ],
+        "results": [
+          "adopt-instructions",
+          "adopt",
+          "drink",
+          "adopt-sticker",
+          "box"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "橙布隧道最长距离",
+        "expected": [
+          "tunnel"
+        ],
+        "results": [
+          "tunnel-photo",
+          "tunnel",
+          "tunnel-care"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "摊开之后需要多少地方",
+        "expected": [
+          "tunnel"
+        ],
+        "results": [],
+        "recall": 0.0,
+        "rr": 0
+      },
+      {
+        "account": "cats",
+        "query": "同一桌垫拍隧道",
+        "expected": [
+          "tunnel"
+        ],
+        "results": [
+          "tunnel",
+          "tunnel-photo",
+          "tunnel-care"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "八十厘米占地如何量",
+        "expected": [
+          "tunnel"
+        ],
+        "results": [
+          "tunnel",
+          "tunnel-care",
+          "photo-caption",
+          "adopt-instructions"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "橙布隧道有没有报价",
+        "expected": [
+          "tunnel"
+        ],
+        "results": [
+          "tunnel",
+          "tunnel-care",
+          "tunnel-photo",
+          "adopt-sticker",
+          "photo-caption"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "最长的一条边占多长",
+        "expected": [
+          "tunnel"
+        ],
+        "results": [
+          "tunnel-photo",
+          "tunnel"
+        ],
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "account": "cats",
+        "query": "灰窗家庭行为配图拍摄角度",
+        "expected": [
+          "photo"
+        ],
+        "results": [
+          "photo",
+          "photo-file",
+          "photo-caption",
+          "box",
+          "tunnel-photo"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "镜头是站在哪一边",
+        "expected": [
+          "photo"
+        ],
+        "results": [
+          "adopt-instructions"
+        ],
+        "recall": 0.0,
+        "rr": 0
+      },
+      {
+        "account": "cats",
+        "query": "左前方和耳朵方向",
+        "expected": [
+          "photo"
+        ],
+        "results": [
+          "photo",
+          "photo-caption",
+          "photo-file"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "尾巴高度在哪个图注",
+        "expected": [
+          "photo"
+        ],
+        "results": [
+          "photo",
+          "photo-file"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "配图说明三项观察",
+        "expected": [
+          "photo"
+        ],
+        "results": [
+          "photo",
+          "photo-file",
+          "drink",
+          "adopt",
+          "adopt-instructions"
+        ],
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "account": "cats",
+        "query": "灰窗从什么方位拍摄",
+        "expected": [
+          "photo"
+        ],
+        "results": [
+          "photo-caption",
+          "photo-file",
+          "box-label",
+          "photo",
+          "tunnel-photo"
+        ],
+        "recall": 1.0,
+        "rr": 0.25
+      },
+      {
+        "account": "mourad",
+        "query": "火星热流探测任务",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "huang",
+        "query": "海水淡化钛管原材料",
+        "expected": [],
+        "results": [
+          "compare-names"
+        ],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "cats",
+        "query": "蓝鲸水下声纳脉冲谱",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "mourad",
+        "query": "羊皮纸颜料粘合剂",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "huang",
+        "query": "城市地热钻孔泵站",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "cats",
+        "query": "玄武岩纤维纺丝温度",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "mourad",
+        "query": "无线电望远镜馈线损耗",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "huang",
+        "query": "南极海冰厚度反演",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "cats",
+        "query": "超导材料临界磁场",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      },
+      {
+        "account": "mourad",
+        "query": "竹木船桨潮位传感器",
+        "expected": [],
+        "results": [],
+        "recall": null,
+        "rr": 0
+      }
+    ]
+  }
+}

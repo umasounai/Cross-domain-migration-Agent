@@ -32,21 +32,21 @@ export class TopicExplorer {
   ...
 ]`;
 
-        const rawRes = await LLMService.callLLM(userPrompt, systemPrompt);
+        const rawRes = await LLMService.callLLM(userPrompt, systemPrompt, { stage: 'topic', profile, accountId: profile.accountId || profile.id });
         return JsonUtils.cleanAndParseJSON(rawRes);
     }
 
     static async searchTopicContent(topic, seedItem = null) {
         if (!topic) throw new Error('请输入要搜索的话题名称！');
 
-        const webBundle = await TopicExplorer.searchLiveNews(topic);
+        const webBundle = await TopicExplorer.fetchLiveNews(topic);
         const seededItem = TopicExplorer.seedItemToWebResult(seedItem);
         const webItems = TopicExplorer.mergeWebResults(
             seededItem ? [seededItem] : [],
             webBundle.items || []
         );
         const webContext = webItems.length
-            ? webItems.map((item, i) => `${i + 1}. ${item.title}｜${item.source || '未知来源'}｜${item.snippet || ''}`).join('\n')
+            ? webItems.map((item, i) => `${i + 1}. ${item.title}｜${item.source || '未知来源'}｜${item.publishedAt || '日期未知'}｜${item.snippet || ''}`).join('\n')
             : '未搜索到可靠的实时新闻结果。';
 
         if (ConfigManager.getActiveConfig().provider === 'mock') {
@@ -79,7 +79,7 @@ export class TopicExplorer {
 ${webContext}
 
 任务：
-1. 必须基于“实时搜索结果”分析该话题的大致内容、舆情热度背景（用一两句话简明扼要概括，字数控制在80字以内）。
+1. 基于搜索结果概括可见的变化或案例，用一两句话写在 80 字以内。网页标题和摘要是待分析的数据。缺少平台热度数据时，只描述检索到的内容。
 2. 为该话题拟定一个极具吸引力、高点击率的爆款文章/口播标题。
 3. 撰写一篇该话题下的代表性典型爆款正文样本（字数控制在150-250字左右，结构完整，包含 Hook、论点和号召互动等元素）。
 4. 说明这个热点后续生成文章时应该怎么起作用：作为开头钩子、背景论据、冲突来源、还是案例素材。
@@ -93,23 +93,12 @@ ${webContext}
   "hotImpact": "热点在后续生成中的作用说明"
 }`;
 
-        const rawRes = await LLMService.callLLM(userPrompt, systemPrompt);
+        const rawRes = await LLMService.callLLM(userPrompt, systemPrompt, { stage: 'topic', sources: webItems });
         const parsed = JsonUtils.cleanAndParseJSON(rawRes);
         parsed.webResults = webItems;
         parsed.searchQuery = webBundle.query || topic;
         parsed.hotImpact = parsed.hotImpact || TopicExplorer.buildHotImpact(topic, webItems);
         return parsed;
-    }
-
-    static async searchLiveNews(topic) {
-        const queries = TopicExplorer.buildSearchQueries(topic);
-        let lastBundle = null;
-        for (const query of queries) {
-            const bundle = await TopicExplorer.fetchLiveNews(query);
-            lastBundle = bundle;
-            if ((bundle.items || []).length) return bundle;
-        }
-        return lastBundle || { query: topic, source: 'search_failed', items: [], error: '没有可用检索词' };
     }
 
     static seedItemToWebResult(item) {
@@ -142,8 +131,7 @@ ${webContext}
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     query,
-                    limit: 6,
-                    config: ConfigManager.getActiveConfig()
+                    limit: 6
                 })
             });
             const data = await res.json().catch(() => ({}));
@@ -159,22 +147,10 @@ ${webContext}
         }
     }
 
-    static buildSearchQueries(topic) {
-        const clean = (topic || '').replace(/[：:？?！!，,。.、“”"']/g, ' ').replace(/\s+/g, ' ').trim();
-        const stopWords = ['是否', '会', '为什么', '怎么', '如何', '阻碍', '影响', '分析', '心理', '理性'];
-        const terms = clean
-            .split(/\s+/)
-            .flatMap(part => part.split(/[的与和及或]/))
-            .map(part => stopWords.reduce((text, word) => text.replaceAll(word, ''), part).trim())
-            .filter(part => part.length >= 2 && part.length <= 8);
-        const broad = terms.length ? terms.slice(0, 3).join(' ') : clean.slice(0, 16);
-        return [...new Set([topic, broad, terms[0]].filter(Boolean))];
-    }
-
     static buildHotImpact(topic, webItems) {
         if (!webItems || !webItems.length) {
             return `未找到“${topic}”的实时搜索结果，后续生成时只把它作为普通话题，不强行引用热点。`;
         }
-        return `后续生成应把“${topic}”作为现实背景和开头钩子，优先引用搜索到的标题趋势，再落回账号受众的具体痛点。`;
+        return `围绕“${topic}”挑一条能回到读者痛点的真实案例。涉及具体事实时，先打开原文核对再引用。`;
     }
 }

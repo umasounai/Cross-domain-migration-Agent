@@ -43,6 +43,7 @@ export const ProfileManager = {
 
         const newProfile = {
             id: targetId,
+            accountId: profileObj.accountId || profileObj.profile?.accountId || targetId,
             name: profileObj.name || '未命名报告',
             niche: profileObj.niche || '',
             posts: profileObj.posts || '',

@@ -6,11 +6,17 @@ import re
 import sqlite3
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta, timezone
 from difflib import SequenceMatcher
+from email.utils import parsedate_to_datetime
+
+import httpx
+from dotenv import dotenv_values
 
 from backend.services.llm_client import call_llm
-from backend.settings import TRENDRADAR_DIR
+from backend.settings import ROOT_DIR, TRENDRADAR_DIR
 
 try:
     import jieba
@@ -22,13 +28,118 @@ GENERIC_ROUNDUP_PATTERN = re.compile(
     re.I,
 )
 
+BOCHA_WEB_SEARCH = "https://api.bochaai.com/v1/web-search"
+SEARCH_TIMEZONE = timezone(timedelta(hours=8))
+WEEK_DAYS = 7
+MONTH_DAYS = 30
+MIN_RECENT_RESULTS = 3
 
-def search_topic_news(query, limit=6, config=None):
+
+def search_topic_news(query, limit=6, *, days=None):
+    """Search the web for recent sources. With no explicit window, widen as needed."""
     query = (query or "").strip()
     if not query:
         raise ValueError("搜索话题不能为空")
 
     limit = max(1, min(int(limit or 6), 10))
+    windows = (days,) if days is not None else (WEEK_DAYS, MONTH_DAYS)
+    api_key = (os.getenv("BOCHA_API_KEY") or "").strip()
+    if not api_key:
+        api_key = (dotenv_values(ROOT_DIR / ".env.local", interpolate=False).get("BOCHA_API_KEY") or "").strip()
+    configured = bool(api_key)
+    today = datetime.now(SEARCH_TIMEZONE).date()
+    items = []
+    sources = []
+    errors = []
+
+    for window in windows:
+        start = today - timedelta(days=window - 1)
+        if api_key:
+            try:
+                source = "博查网页搜索"
+                pages = _search_bocha(query, limit, start, today, api_key)
+            except (httpx.HTTPError, ValueError):
+                errors.append("博查网页搜索暂不可用，已尝试新闻 RSS。请检查 BOCHA_API_KEY 和服务状态。")
+                api_key = ""
+        if not api_key:
+            source, pages, rss_failed = _search_news_rss(query, limit, start, today)
+            if rss_failed:
+                errors.append("新闻 RSS 暂不可用。")
+
+        if source and source not in sources:
+            sources.append(source)
+        items = dedupe_topic_items(sorted(items + pages, key=lambda item: bool(item["publishedAt"]), reverse=True))
+        if sum(bool(item["publishedAt"]) for item in items) >= min(MIN_RECENT_RESULTS, limit):
+            break
+
+    result = {"query": query, "source": " + ".join(sources), "items": items[:limit], "windowDays": window}
+    if not items and not configured:
+        errors.append("配置 BOCHA_API_KEY 可启用博查网页搜索。")
+    if errors:
+        result["error"] = " ".join(dict.fromkeys(errors))
+    return result
+
+
+def search_editorial_news(queries, limit=6):
+    """Search a few evidence-backed topics separately and keep relevant results."""
+    queries = list(dict.fromkeys(query for query in queries if query))[:3]
+    if not queries:
+        raise ValueError("缺少有效的账号选题查询")
+    per_query = max(3, min(int(limit), 6))
+    with ThreadPoolExecutor(max_workers=len(queries), thread_name_prefix="editorial-search") as executor:
+        batches = list(executor.map(lambda query: search_topic_news(query, per_query), queries))
+    ranked = []
+    for result in batches:
+        profile = build_query_profile(result["query"])
+        for item in result["items"]:
+            title = item["title"].split(" - ", 1)[0]
+            score, _ = semantic_title_score(profile, title)
+            title_text = normalize_text(title)
+            terms = [term for term in result["query"].split() if len(term) >= 2]
+            hits = sum(normalize_text(term) in title_text for term in terms)
+            if hits >= min(2, len(terms)) or (hits and score >= 1.6):
+                ranked.append((score + hits, {**item, "matchedQuery": result["query"]}))
+    ranked.sort(key=lambda row: (-row[0], row[1]["title"]))
+    items_by_score = [item for _, item in ranked]
+    first_by_query = {}
+    for item in items_by_score:
+        first_by_query.setdefault(item["matchedQuery"], item)
+    items = dedupe_topic_items([*first_by_query.values(), *items_by_score])
+    errors = " ".join(dict.fromkeys(result["error"] for result in batches if result.get("error")))
+    return {"query": "；".join(queries), "queries": queries, "source": " + ".join(dict.fromkeys(
+            result["source"] for result in batches if result.get("source"))),
+            "items": items[:limit], "windowDays": max(result["windowDays"] for result in batches),
+            **({"error": errors} if errors else {})}
+
+
+def _search_bocha(query, limit, start, today, api_key):
+    response = httpx.post(
+        BOCHA_WEB_SEARCH,
+        headers={"Authorization": f"Bearer {api_key}"},
+        json={"query": query, "summary": True, "freshness": f"{start}..{today}", "count": limit},
+        timeout=8,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict) or payload.get("code", 200) != 200 or not isinstance(payload.get("data"), dict):
+        raise ValueError("博查网页搜索响应异常")
+    web_pages = payload["data"].get("webPages", {})
+    pages = web_pages.get("value", []) if isinstance(web_pages, dict) else []
+    if not isinstance(pages, list):
+        raise ValueError("博查网页搜索结果格式异常")
+
+    items = []
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+        item = _search_item(page.get("name"), page.get("url"), page.get("siteName"), page.get("datePublished"),
+                            page.get("summary") or page.get("snippet"), start, today)
+        if item:
+            items.append(item)
+    return items
+
+
+def _search_news_rss(query, limit, start, today):
     endpoints = [
         (
             "Bing News RSS",
@@ -42,7 +153,7 @@ def search_topic_news(query, limit=6, config=None):
         (
             "Google News RSS",
             "https://news.google.com/rss/search?" + urllib.parse.urlencode({
-                "q": query,
+                "q": f"{query} when:{(today - start).days + 1}d",
                 "hl": "zh-CN",
                 "gl": "CN",
                 "ceid": "CN:zh-Hans",
@@ -50,8 +161,6 @@ def search_topic_news(query, limit=6, config=None):
         ),
     ]
 
-    last_error = ""
-    root = None
     source_name = ""
     for name, endpoint in endpoints:
         try:
@@ -60,45 +169,77 @@ def search_topic_news(query, limit=6, config=None):
             })
             with urllib.request.urlopen(req, timeout=5) as response:
                 xml_text = response.read().decode("utf-8", errors="ignore").lstrip()
-            if not xml_text.startswith("<"):
-                raise ValueError("搜索服务返回的不是 RSS/XML")
             root = ET.fromstring(xml_text)
-            source_name = name
-            break
-        except Exception as e:
-            last_error = str(e)
+        except (OSError, ET.ParseError, ValueError):
+            continue
+        if root.find("channel") is None:
+            continue
+        source_name = name
+        items = []
+        for node in root.findall("channel/item"):
+            site = node.findtext("{http://www.bing.com/news/search}source") or node.findtext("source") or name
+            item = _search_item(node.findtext("title"), node.findtext("link"), site, node.findtext("pubDate"),
+                                node.findtext("description"), start, today)
+            if item:
+                items.append(item)
+        items = dedupe_topic_items(items)
+        if items:
+            return name, items[:limit], False
+    return source_name, [], not source_name
 
-    if root is None:
-        fallback = search_local_trend_news(query, limit, config=config)
-        fallback["error"] = f"实时 RSS 暂不可用，已回退到 TrendRadar 本地热点库: {last_error}"
-        return fallback
 
-    channel = root.find("channel")
-    items = []
-    if channel is not None:
-        for item in channel.findall("item")[:limit]:
-            title = html.unescape(item.findtext("title") or "").strip()
-            link = html.unescape(item.findtext("link") or "").strip()
-            pub_date = html.unescape(item.findtext("pubDate") or "").strip()
-            desc_raw = item.findtext("description") or ""
-            desc = re.sub(r"<[^>]+>", "", html.unescape(desc_raw)).strip()
-            source = ""
-            source_el = item.find("{http://www.bing.com/news/search}source")
-            if source_el is not None and source_el.text:
-                source = html.unescape(source_el.text).strip()
-            items.append({
-                "title": title,
-                "url": link,
-                "source": source or "Bing News",
-                "publishedAt": pub_date,
-                "snippet": desc,
-            })
+def _search_item(title, url, site, published_at, snippet, start, today):
+    title = html.unescape(title).strip() if isinstance(title, str) else ""
+    url = html.unescape(url).strip() if isinstance(url, str) else ""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        if not title or parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username is not None:
+            return None
+    except ValueError:
+        return None
+    published_day = _publication_day(published_at)
+    if published_day and not start <= published_day <= today:
+        return None
+    return {
+        "title": title,
+        "url": parsed._replace(fragment="").geturl(),
+        "source": (html.unescape(site).strip() if isinstance(site, str) else "") or parsed.hostname,
+        "publishedAt": published_day.isoformat() if published_day else "",
+        "snippet": re.sub(r"<[^>]+>", "", html.unescape(snippet)).strip()[:1200] if isinstance(snippet, str) else "",
+    }
 
-    if not items:
-        fallback = search_local_trend_news(query, limit, config=config)
-        fallback["error"] = "实时 RSS 没有返回可用结果，已回退到 TrendRadar 本地热点库"
-        return fallback
-    return {"query": query, "source": source_name, "items": items}
+
+def _publication_day(value):
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        pass
+    try:
+        published = datetime.fromisoformat(value)
+    except ValueError:
+        try:
+            published = parsedate_to_datetime(value)
+        except (ValueError, OverflowError):
+            return None
+    return published.astimezone(SEARCH_TIMEZONE).date() if published.tzinfo else published.date()
+
+
+def dedupe_topic_items(items):
+    unique = []
+    seen_titles, seen_urls = set(), set()
+    for item in items:
+        title = " ".join(item.get("title", "").split()).casefold()
+        url = item.get("url")
+        if not title or title in seen_titles or (url and url in seen_urls):
+            continue
+        seen_titles.add(title)
+        if url:
+            seen_urls.add(url)
+        unique.append(item)
+    return unique
 
 
 def search_local_trend_news(query, limit=6, config=None):

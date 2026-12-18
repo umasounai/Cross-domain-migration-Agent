@@ -533,7 +533,7 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
         uri = f"/api/v4/members/{url_token}/articles"
         params = {
             "include":
-            "data[*].comment_count,suggest_edit,is_normal,thumbnail_extra_info,thumbnail,can_comment,comment_permission,admin_closed_comment,content,voteup_count,created,updated,upvoted_followees,voting,review_info,reaction_instruction,is_labeled,label_info;data[*].vessay_info;data[*].author.badge[?(type=best_answerer)].topics;data[*].author.vip_info;",
+            "data[*].comment_count,read_count,view_count,visits_count,suggest_edit,is_normal,thumbnail_extra_info,thumbnail,can_comment,comment_permission,admin_closed_comment,content,voteup_count,created,updated,upvoted_followees,voting,review_info,reaction_instruction,is_labeled,label_info;data[*].vessay_info;data[*].author.badge[?(type=best_answerer)].topics;data[*].author.vip_info;",
             "offset": offset,
             "limit": limit,
             "order_by": "created"
@@ -618,6 +618,8 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
 
         """
         all_contents: List[ZhihuContent] = []
+        # Look beyond the newest page so older high-performing articles can qualify.
+        article_cap = max(config.CRAWLER_MAX_NOTES_COUNT or 0, 60)
         is_end: bool = False
         offset: int = 0
         limit: int = 20
@@ -632,8 +634,8 @@ class ZhiHuClient(AbstractApiClient, ProxyRefreshMixin):
                 await callback(contents)
             all_contents.extend(contents)
             # 限制抓取数量，避免对高产账号一直翻页到底（风格分析只需少量样本）
-            if config.CRAWLER_MAX_NOTES_COUNT and len(all_contents) >= config.CRAWLER_MAX_NOTES_COUNT:
-                all_contents = all_contents[: config.CRAWLER_MAX_NOTES_COUNT]
+            if len(all_contents) >= article_cap:
+                all_contents = all_contents[:article_cap]
                 break
             offset += limit
             await asyncio.sleep(crawl_interval)

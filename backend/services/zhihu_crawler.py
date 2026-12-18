@@ -12,6 +12,7 @@ import re
 import subprocess
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 from backend.settings import MEDIACRAWLER_DIR, ROOT_DIR
 
@@ -121,6 +122,8 @@ def _content_to_article(item):
     if not title:
         title = body.split("\n", 1)[0][:30] if body else "无标题"
     voteup = item.get("voteup_count")
+    views = next((item[key] for key in ("read_count", "view_count", "visits_count", "visit_count")
+                  if item.get(key) not in (None, "")), None)
     created = item.get("created_time") or 0
     try:
         publish_time = time.strftime("%Y-%m-%d", time.localtime(int(created))) if created else "知乎抓取"
@@ -133,14 +136,40 @@ def _content_to_article(item):
         "publish_time": publish_time,
         "format": CONTENT_TYPE_LABEL.get(content_type, "回答"),
         "likes": str(voteup) if voteup not in (None, "") else "未抓取",
+        "views": views,
+        "comments": item.get("comment_count"),
         "url": item.get("content_url", ""),
     }
 
 
+def _metric(value):
+    try:
+        return max(0, int(str(value).replace(",", "")))
+    except (TypeError, ValueError):
+        return 0
+
+
+def rank_account_posts(articles):
+    """Prefer the author's best articles; use engagement when views are unavailable."""
+    unique = {}
+    for article in articles:
+        key = article.get("url") or (article.get("format"), article.get("title"))
+        if key not in unique and article.get("content", "").strip():
+            unique[key] = article
+    return sorted(unique.values(), key=lambda a: (
+        a.get("format") == "文章", _metric(a.get("views")),
+        _metric(a.get("likes")), _metric(a.get("comments"))), reverse=True)
+
+
 def _detect_crawl_target(query):
     """返回 (crawler_type, creator_url_or_id)。"""
-    if "/people/" in query or "/org/" in query:
-        return "creator", query
+    if query.startswith("http"):
+        parsed = urlparse(query)
+        if parsed.scheme != "https" or parsed.hostname not in {"www.zhihu.com", "zhihu.com", "zhuanlan.zhihu.com"}:
+            raise ValueError("请提供 HTTPS 知乎链接")
+        parts = [part for part in parsed.path.split("/") if part]
+        if len(parts) >= 2 and parts[0] in {"people", "org"}:
+            return "creator", f"https://www.zhihu.com/{parts[0]}/{parts[1]}"
     content_markers = ("/question/", "/answer/", "zhuanlan.zhihu.com/p/", "/zvideo/", "/p/")
     if any(marker in query for marker in content_markers):
         return "detail", query
@@ -148,6 +177,17 @@ def _detect_crawl_target(query):
     if query.startswith("http"):
         return "creator", query
     return "creator", f"https://www.zhihu.com/people/{query}"
+
+
+def _creator_article_count():
+    files = sorted(_zhihu_json_dir().glob("creator_creators_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not files:
+        return None
+    try:
+        creators = _load_contents(files[0])
+        return max((int(c.get("article_count") or 0) for c in creators), default=None)
+    except (OSError, ValueError, json.JSONDecodeError):
+        return None
 
 
 def search_and_scrape_zhihu(query):
@@ -169,6 +209,9 @@ def search_and_scrape_zhihu(query):
         return {"error": "知乎爬虫超时，请确认已在弹出的浏览器中完成扫码登录后重试。"}
     except Exception as e:  # noqa: BLE001 - 把任意失败转成前端可读错误
         return {"error": f"知乎爬虫启动失败: {e}"}
+
+    if getattr(result, "returncode", 0) != 0:
+        return {"error": "知乎爬虫未完整结束，不能用部分回答生成账号画像"}
 
     if not files:
         output = result.stderr or result.stdout or ""
@@ -196,7 +239,14 @@ def search_and_scrape_zhihu(query):
         _content_to_article(c)
         for c in contents
         if (c.get("content_text") or c.get("desc"))
-    ][:12]
+    ]
+    if crawler_type == "creator":
+        articles = rank_account_posts(articles)[:12]
+    else:
+        articles = articles[:12]
+    article_count = _creator_article_count() if crawler_type == "creator" else None
+    if article_count and not any(a["format"] == "文章" for a in articles):
+        return {"error": f"账号显示有 {article_count} 篇文章，但本次没有采集到文章正文", "articleCount": article_count}
     if not articles:
         return {"error": "知乎爬虫有输出，但未解析到可用的标题/正文。"}
 
@@ -214,7 +264,9 @@ def search_and_scrape_zhihu(query):
         combined_posts += f"标题：{art['title']}\n"
         combined_posts += f"发布时间：{art['publish_time']}\n"
         combined_posts += f"内容形式：{art['format']}\n"
+        combined_posts += f"浏览量：{art['views'] if art['views'] is not None else '未取得'}\n"
         combined_posts += f"赞同数：{art['likes']}\n"
+        combined_posts += f"评论数：{art['comments'] if art['comments'] is not None else '未取得'}\n"
         combined_posts += f"正文：\n{art['content']}\n\n"
 
     profile_home_url = target if crawler_type == "creator" else ""
@@ -224,5 +276,6 @@ def search_and_scrape_zhihu(query):
         "titles": combined_titles,
         "posts": combined_posts.strip(),
         "articles": articles,
+        "articleCount": article_count,
         "profile_home_url": profile_home_url,
     }

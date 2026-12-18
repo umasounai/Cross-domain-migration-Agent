@@ -39,6 +39,9 @@ class ZhihuContent(BaseModel):
     updated_time: int = Field(default=0, description="Update time")
     voteup_count: int = Field(default=0, description="Upvote count")
     comment_count: int = Field(default=0, description="Comment count")
+    read_count: Optional[int] = Field(default=None, description="Read count when supplied by Zhihu")
+    view_count: Optional[int] = Field(default=None, description="View count when supplied by Zhihu")
+    visits_count: Optional[int] = Field(default=None, description="Visit count when supplied by Zhihu")
     source_keyword: str = Field(default="", description="Source keyword")
 
     user_id: str = Field(default="", description="User ID")

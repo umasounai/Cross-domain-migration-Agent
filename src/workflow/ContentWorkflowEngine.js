@@ -3,6 +3,7 @@ import { ViralAnalyzer } from './ViralAnalyzer.js';
 import { TopicExplorer } from './TopicExplorer.js';
 import { ContentGenerator } from './ContentGenerator.js';
 import { SkillAService } from './SkillAService.js';
+import { AgentClient } from '../core/AgentClient.js';
 
 // Private states
 let _accountStyleProfile = null;
@@ -14,13 +15,19 @@ let _viralSkeleton = null;
  * 明确不做什么: 不直接运行具体的 LLM Prompt 或者分析细节，而是将它们委托给对应的单一职责子模块。
  */
 export class ContentWorkflowEngine {
+    constructor() { this.agent = new AgentClient(); }
     
     // --- Getters and Setters for current workflow state ---
     get accountStyleProfile() { return _accountStyleProfile; }
     get viralSkeleton() { return _viralSkeleton; }
 
     setAccountStyleProfile(profile) {
+        if ((_accountStyleProfile?.accountId || _accountStyleProfile?.id) !== (profile?.accountId || profile?.id)) {
+            this.agent.taskId = null;
+            this.agent.accountId = profile?.accountId || profile?.id || null;
+        }
         _accountStyleProfile = profile;
+        window.dispatchEvent(new CustomEvent('agent-account', { detail: profile }));
     }
 
     setViralSkeleton(skeleton) {
@@ -28,12 +35,12 @@ export class ContentWorkflowEngine {
     }
 
     async extractStyle(niche, posts) {
-        _accountStyleProfile = await StyleExtractor.extractStyle(niche, posts);
+        this.setAccountStyleProfile(await StyleExtractor.extractStyle(niche, posts));
         return _accountStyleProfile;
     }
 
     async extractStyleFromSearch(accountName) {
-        _accountStyleProfile = await StyleExtractor.extractStyleFromSearch(accountName);
+        this.setAccountStyleProfile(await StyleExtractor.extractStyleFromSearch(accountName));
         return _accountStyleProfile;
     }
 
@@ -45,7 +52,7 @@ export class ContentWorkflowEngine {
     async runSkillA(payload) {
         const result = await SkillAService.run(payload);
         if (result.profileForWorkflow) {
-            _accountStyleProfile = result.profileForWorkflow;
+            this.setAccountStyleProfile(result.profileForWorkflow);
         }
         if (result.skeletonForWorkflow) {
             _viralSkeleton = result.skeletonForWorkflow;
@@ -63,6 +70,7 @@ export class ContentWorkflowEngine {
 
     async generateInitialDraft(topic, toneOverride = 'default', customInsights = '') {
         return await ContentGenerator.generateInitialDraft(
+            this.agent,
             this.accountStyleProfile, 
             this.viralSkeleton, 
             topic, 
@@ -73,27 +81,26 @@ export class ContentWorkflowEngine {
 
     async runSelfCritique(draftContent) {
         return await ContentGenerator.runSelfCritique(
-            this.accountStyleProfile, 
-            this.viralSkeleton, 
+            this.agent,
             draftContent
         );
     }
 
     async polishDraft(draftContent, critiques, topic) {
         return await ContentGenerator.polishDraft(
-            this.accountStyleProfile, 
+            this.agent,
             draftContent, 
             critiques, 
             topic
         );
     }
 
-    async refineDraft(draftContent, userPrompt, topic) {
+    async refineDraft(draftContent, userPrompt, topic, options = {}) {
         return await ContentGenerator.refineDraft(
-            this.accountStyleProfile, 
+            this.agent,
             draftContent, 
             userPrompt, 
-            topic
+            options
         );
     }
 }

@@ -1,0 +1,2631 @@
+{
+  "corpus": {
+    "mourad": {
+      "name": "Mourad Bey",
+      "platform": "zhihu",
+      "positioning": "埃及饮食、城市生活和阿拉伯史",
+      "preference": "标题与开头保持朴素，先用一个具体的街巷场景。",
+      "memory_marker": "街巷观察",
+      "documents": {
+        "pickle": {
+          "title": "北码头腌菜工坊展的导览公告",
+          "text": "北码头社区工坊展在四月第二个周日开放。活动只接受现场取号，最晚登记时间是下午三点。展板对比家中陶罐与工坊不锈钢槽，入口编号为 A17。",
+          "value": "下午三点",
+          "unknown": "门票价格",
+          "queries": [
+            "北码头腌菜工坊展下午几点截止登记",
+            "工坊展最后还能取号的时间",
+            "展板上的陶罐和不锈钢槽",
+            "北码头社区四月第二个周日",
+            "腌菜展览能不能预约",
+            "A17 入口的工艺展"
+          ]
+        },
+        "ride": {
+          "title": "棕榈街送货访谈场次表",
+          "text": "棕榈街送货访谈只在周二早上进行，研究团队访谈的是十二名自行车配送员。附录注明本批没有外卖平台的骑手，调研队用纸质记录表。",
+          "value": "十二名",
+          "unknown": "配送员的月收入",
+          "queries": [
+            "棕榈街送货访谈",
+            "访了多少名自行车配送员",
+            "配送访谈是否纳入平台骑手",
+            "周二早上的调研安排",
+            "纸质记录表里的骑行送货",
+            "棕榈街配送员受访人数"
+          ]
+        },
+        "museum": {
+          "title": "港湾语言馆译名说明",
+          "text": "港湾语言馆把旧港口站的正式中文译名改为白帆埠。墙上的旧照片继续保留原牌匾，新的公共导示统一使用白帆埠。",
+          "value": "白帆埠",
+          "unknown": "导示的制作费用",
+          "queries": [
+            "港湾语言馆的译名",
+            "旧站如今叫什么名字",
+            "白帆埠的公共导示",
+            "墙上老照片保留原牌匾",
+            "港口站改名说明",
+            "旧港口站正式中文译名"
+          ]
+        },
+        "tomato": {
+          "title": "东湾市场番茄展板勘误",
+          "text": "东湾市场番茄展板原先把首次展销日期记作五月九日。档案馆对照售货凭证后将日期订正为五月十九日，旧牌仍留作陈列。",
+          "value": "五月十九日",
+          "unknown": "展销当天的销量",
+          "queries": [
+            "东湾市场番茄勘误",
+            "售货凭证改正的日期",
+            "五月九日还是五月十九日",
+            "初次公开销售实际发生在哪天",
+            "番茄展板旧牌保留",
+            "档案馆东湾番茄"
+          ]
+        },
+        "card": {
+          "title": "海角餐馆菜单版本清单",
+          "text": "海角餐馆的访谈清单收录了两版菜单。新版主食栏的末项是烤扁面包。饮品栏只有葫芦茶，菜单没有列甜点。",
+          "value": "烤扁面包",
+          "unknown": "改版前后的营业收入",
+          "queries": [
+            "海角餐馆新版菜单主食",
+            "主餐最后一行是什么",
+            "葫芦茶在哪张单上",
+            "海角有无甜品",
+            "两版餐馆菜单",
+            "新版主食栏末项"
+          ]
+        }
+      },
+      "distractors": {
+        "pickle-photo": {
+          "title": "北码头工坊展图册",
+          "text": "腌菜工坊摄影记录介绍陶罐和不锈钢槽。图册不收现场取号信息或开放时间。"
+        },
+        "pickle-archive": {
+          "title": "北码头腌菜工坊旧刊",
+          "text": "早一期的社区工坊展记录了展柜材质，和现在的入口或登记没有关系。"
+        },
+        "ride-map": {
+          "title": "棕榈街自行车配送路线图",
+          "text": "图中标了三条送货路线，没有访谈样本、开放时间或受访名单。"
+        },
+        "ride-ethics": {
+          "title": "棕榈街访谈的匿名处理",
+          "text": "配送访谈原始名单已去除；这个文件只描述隐去姓名的流程。"
+        },
+        "museum-image": {
+          "title": "港湾语言馆的旧照片",
+          "text": "墙上牌匾背面有入库编号，旧港口站译名需要查另一份馆方说明。"
+        },
+        "museum-audio": {
+          "title": "港湾城市译名录音",
+          "text": "节目录了示范发音，未提供正式中文译名。"
+        },
+        "tomato-layout": {
+          "title": "东湾市场番茄展的摊位设计",
+          "text": "策划希望沿用旧牌与留存票据当展陈物料，没有核对首次展销日期。"
+        },
+        "tomato-food": {
+          "title": "东湾番茄的早餐用途访谈",
+          "text": "记录内容与首次展销或日期无关，讨论小贩采用的切法。"
+        },
+        "card-prototype": {
+          "title": "海角餐馆两版菜单的纸样",
+          "text": "两版菜单用相同字号试印，没记录主食、饮品或甜点项目。"
+        },
+        "card-price": {
+          "title": "海角餐馆主食栏价格遮盖说明",
+          "text": "文件说明脱敏做法，没有提供餐单顺序或收入。"
+        }
+      }
+    },
+    "huang": {
+      "name": "黄简单",
+      "platform": "zhihu",
+      "positioning": "量化策略、回测与数据质量科普",
+      "preference": "把假设、步骤、局限分开，数字表述简洁。",
+      "memory_marker": "验证口径",
+      "documents": {
+        "freeze": {
+          "title": "莲舟模拟回测样本窗口的冻结记录",
+          "text": "莲舟回测只是虚构实验。训练窗口三月底结束，最终盲测从四月十五日开始。清洗期间停牌日保留在日历表中，收益结果不在冻结记录内。",
+          "value": "四月十五日",
+          "unknown": "回测收益率",
+          "queries": [
+            "莲舟回测样本窗口冻结",
+            "最终盲测从哪天开始",
+            "训练结束后留出的检验起点",
+            "四月十五日的莲舟实验",
+            "停牌日还在日历表吗",
+            "盲测启动月份与日期"
+          ]
+        },
+        "costs": {
+          "title": "青桐模拟报告成本配置表",
+          "text": "青桐虚构报告把单边佣金设为万分之三。滑点列仅写按成交价计算，没有数值。毛收益与扣费估计放在两列。",
+          "value": "万分之三",
+          "unknown": "滑点具体数值",
+          "queries": [
+            "青桐成本配置和佣金",
+            "单向成交手续费设了多少",
+            "成交价滑点有无数值",
+            "万分之三是哪张表",
+            "扣费估计放在何处",
+            "青桐单边佣金"
+          ]
+        },
+        "rebalance": {
+          "title": "松桥因子复核频率记录",
+          "text": "松桥只在每月末重新计算得分。报告的稳健性附录另外做过一次季度对照。主报告的截面中没有成交量字段。",
+          "value": "每月末",
+          "unknown": "下次预计买入的标的",
+          "queries": [
+            "松桥因子多久重新算得分",
+            "策略更新安排到哪时候",
+            "季度版是主报告吗",
+            "成交量字段松桥",
+            "每月末截面得分",
+            "松桥重算频率"
+          ]
+        },
+        "missing": {
+          "title": "长岬模拟数据缺失处理记录",
+          "text": "长岬清洗记录把连续缺失处理的阈值订为五个交易日。超过时整段标记不可用。记录没有说明线上生产任务何时切换。",
+          "value": "五个交易日",
+          "unknown": "线上切换日期",
+          "queries": [
+            "长岬连续缺失阈值",
+            "断档多少天判断不用",
+            "标记不可用如何处理",
+            "五个交易日的缺失记录",
+            "清洗规则连续空白",
+            "长岬模拟数据缺失"
+          ]
+        },
+        "compare": {
+          "title": "河湾模拟模型的比较范围",
+          "text": "河湾记录要求所有模型共用一份名为白鹭篮子的模拟成分表。表格只是输入约定，没有模型优劣排名，也没有标的名称。",
+          "value": "白鹭篮子",
+          "unknown": "哪个模型收益最高",
+          "queries": [
+            "河湾模型比较范围成分表",
+            "所有算法共用的那份池子叫什么",
+            "白鹭篮子用于哪项比较",
+            "河湾有没有排名",
+            "模拟成分范围约定",
+            "模型共用标的池"
+          ]
+        }
+      },
+      "distractors": {
+        "freeze-template": {
+          "title": "莲舟训练数据冻结表模板",
+          "text": "空表包含训练窗口、盲测日期和休市标签列，并未填入最终数值。"
+        },
+        "freeze-note": {
+          "title": "莲舟模拟窗口会议摘录",
+          "text": "会议对盲测顺序达成共识，开始日期需查最终冻结记录。"
+        },
+        "costs-draft": {
+          "title": "青桐成本表的列名草案",
+          "text": "列名有佣金、滑点和毛收益，草案没有填写佣金比例。"
+        },
+        "costs-glossary": {
+          "title": "青桐交易摩擦术语对照",
+          "text": "解释成交价、单边和双边的含义，所有构造数字均已删除。"
+        },
+        "rebalance-appendix": {
+          "title": "松桥季度对照试算附录",
+          "text": "这份附录只说明如何排版季度对照，不定义主报告的因子复核周期。"
+        },
+        "rebalance-schema": {
+          "title": "松桥截面得分字段",
+          "text": "字段文档列出得分和标签，刷新频率以复核记录为准。"
+        },
+        "missing-layout": {
+          "title": "长岬缺失标记的图形表达",
+          "text": "虚线表示不可用数据。图注中的天数用占位符表示。"
+        },
+        "missing-audit": {
+          "title": "长岬连续空白样例检查",
+          "text": "资料提醒缺失分日历日和交易日，没有记录判定阈值。"
+        },
+        "compare-guide": {
+          "title": "河湾比较报告的模板",
+          "text": "报告模板预留成分表名称和排名列，未附成分表。"
+        },
+        "compare-names": {
+          "title": "河湾模拟字段名约定",
+          "text": "用短列名标注模型与样本，成分篮子不在字段名材料中。"
+        }
+      }
+    },
+    "cats": {
+      "name": "猫研所",
+      "platform": "wechat",
+      "positioning": "养猫科普、家庭观察和猫用品记录",
+      "preference": "开头用生活场景提问，收尾给可以核对的观察点。",
+      "memory_marker": "观察清单",
+      "documents": {
+        "box": {
+          "title": "蓝箱猫砂盆摆位记录",
+          "text": "蓝箱试验只对比两种摆位，走廊尽头和窗帘后面。图中推荐的观察角度是门口斜侧。附录不评价猫咪是否偏爱哪种猫砂。",
+          "value": "门口斜侧",
+          "unknown": "猫最爱哪种猫砂",
+          "queries": [
+            "蓝箱猫砂盆摆位记录",
+            "站在哪个角度看盆旁动线",
+            "门口斜侧怎么拍",
+            "走廊和窗帘的摆位对照",
+            "蓝箱示意图观察点",
+            "猫砂盆试验比较几个位置"
+          ]
+        },
+        "drink": {
+          "title": "青杯饮水器拆洗观察",
+          "text": "青杯试验规定拍清水泵底座的缝隙。纸卡标签给样机编号 C07。拆洗观察没有记录异常噪声的分贝。",
+          "value": "C07",
+          "unknown": "异常噪声有多少分贝",
+          "queries": [
+            "青杯饮水器原型编号",
+            "做拆洗的是哪台机器",
+            "C07 的清洗图",
+            "拍水泵底座缝隙",
+            "青杯噪声有没有分贝",
+            "纸卡样机编号"
+          ]
+        },
+        "adopt": {
+          "title": "木铃新猫到家观察表",
+          "text": "木铃观察从纸箱撤除后的第三天开始。表格第一列填写动作发生的地点。存档不包含猫咪此前的健康检查情况。",
+          "value": "第三天",
+          "unknown": "此前的体检结果",
+          "queries": [
+            "木铃新猫到家观察起点",
+            "撤下纸箱后过多久开始记录",
+            "移掉箱子第三天",
+            "第一列填写的是地点吗",
+            "木铃家庭动作观察表",
+            "新猫观察何时启动"
+          ]
+        },
+        "tunnel": {
+          "title": "橙布隧道占地比对",
+          "text": "橙布试玩记录把铺开后的最长距离核定为八十厘米。照片用同一张桌垫定位。没有记录猫玩过多久，也没有零售报价。",
+          "value": "八十厘米",
+          "unknown": "零售价格",
+          "queries": [
+            "橙布隧道最长距离",
+            "摊开之后需要多少地方",
+            "同一桌垫拍隧道",
+            "八十厘米占地如何量",
+            "橙布隧道有没有报价",
+            "最长的一条边占多长"
+          ]
+        },
+        "photo": {
+          "title": "灰窗家庭行为配图说明",
+          "text": "灰窗说明书以耳朵方向、尾巴高度与身体朝向三项作为图注。最终选定从左前方拍摄。记录没有说某个姿态对应哪种确定情绪。",
+          "value": "左前方",
+          "unknown": "这个姿态必然代表的情绪",
+          "queries": [
+            "灰窗家庭行为配图拍摄角度",
+            "镜头是站在哪一边",
+            "左前方和耳朵方向",
+            "尾巴高度在哪个图注",
+            "配图说明三项观察",
+            "灰窗从什么方位拍摄"
+          ]
+        }
+      },
+      "distractors": {
+        "box-label": {
+          "title": "蓝箱猫砂盆摆位图的图例",
+          "text": "图例解释门、窗帘和走廊颜色，未标站位或拍摄方位。"
+        },
+        "box-clean": {
+          "title": "蓝箱猫砂盆清洁维护记录",
+          "text": "文中只描述手套和清洁用品，本次没有做摆位对照。"
+        },
+        "drink-layout": {
+          "title": "青杯饮水器拆洗记录表模板",
+          "text": "表格留有样机、泵座照片及噪声列，未填入编号。"
+        },
+        "drink-illustration": {
+          "title": "青杯水泵底座的简笔示意图",
+          "text": "只画拆开步骤和缝隙位置，图没拍到样机标签。"
+        },
+        "adopt-instructions": {
+          "title": "木铃新猫观察表的填写方法",
+          "text": "解释如何填写地点和动作，未规定从哪一天开始。"
+        },
+        "adopt-sticker": {
+          "title": "木铃纸箱标贴对照",
+          "text": "记录纸箱移除前的标贴，表内没有观察起点。"
+        },
+        "tunnel-photo": {
+          "title": "橙布隧道桌垫照片清单",
+          "text": "对比拍摄布光和桌垫示意，照片未测最长距离。"
+        },
+        "tunnel-care": {
+          "title": "橙布隧道清洗记录",
+          "text": "说明如何收纳布料，未记录铺开后的尺寸与价签。"
+        },
+        "photo-file": {
+          "title": "灰窗行为配图电子归档",
+          "text": "归档字段有耳朵、尾巴和姿态，拍摄角度需看另一个说明。"
+        },
+        "photo-caption": {
+          "title": "灰窗家庭照片标注流程",
+          "text": "说明耳朵方向如何画箭头，没有最终拍摄方位。"
+        }
+      }
+    }
+  },
+  "dialogues": [
+    {
+      "id": "mourad-01",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "给我三个关于北码头腌菜工坊展的导览公告的选题角度。查一下手头资料。",
+          "intent": "topics",
+          "assistant": "可以从「北码头腌菜工坊展的导览公告」切入。",
+          "search": true,
+          "id": "mourad-01-1"
+        },
+        {
+          "text": "就沿用第一个，给我一篇短稿，三段就够。",
+          "intent": "draft",
+          "assistant": "从北码头腌菜工坊展的导览公告开始。\n\n这里说明背景。\n\n读者可以核对细节。",
+          "search": false,
+          "rewrite": "北码头腌菜工坊展的导览公告",
+          "id": "mourad-01-2"
+        },
+        {
+          "text": "第二段太像报告了，口语一点。",
+          "intent": "revise",
+          "assistant": "第一段的切入保留。\n\n这个问题可以简单说。\n\n读者可以核对细节。",
+          "search": false,
+          "id": "mourad-01-3"
+        },
+        {
+          "text": "你为什么这样改第二段？只解释一下。",
+          "intent": "conversation",
+          "assistant": "我把报告式措辞改成了读者容易理解的句子。",
+          "search": false,
+          "id": "mourad-01-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-02",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "只查账号原文。访了多少名自行车配送员？请用原文引用。",
+          "intent": "research",
+          "assistant": "原文记载的是十二名。",
+          "search": true,
+          "value": "十二名",
+          "citation": "ride",
+          "id": "mourad-02-1"
+        },
+        {
+          "text": "基于刚才那条已经找到的材料写个简短导语。",
+          "intent": "draft",
+          "assistant": "这是围绕棕榈街送货访谈场次表的简短导语。",
+          "search": false,
+          "rewrite": "棕榈街送货访谈场次表",
+          "id": "mourad-02-2"
+        },
+        {
+          "text": "一句就行，保留出处。",
+          "intent": "revise",
+          "assistant": "把这个结果放回当时的记录里看。",
+          "search": false,
+          "id": "mourad-02-3"
+        },
+        {
+          "text": "导语和正文承担的功能有何区别？",
+          "intent": "conversation",
+          "assistant": "导语给出进入正文的理由。",
+          "search": false,
+          "id": "mourad-02-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-03",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "给港湾语言馆译名说明起草一篇两段短文，先写读者遇到的具体问题。",
+          "intent": "draft",
+          "assistant": "先抛出一个具体的问题。\n\n再交代材料。",
+          "search": false,
+          "id": "mourad-03-1"
+        },
+        {
+          "text": "首段再短一点，第二段照旧。",
+          "intent": "revise",
+          "assistant": "先问一个问题。\n\n再交代材料。",
+          "search": false,
+          "id": "mourad-03-2"
+        },
+        {
+          "text": "只核对本账号资料中这项内容：导示的制作费用。资料没有就说无法确认。",
+          "intent": "research",
+          "assistant": "现有原文没有给出这一项。",
+          "search": true,
+          "abstain": true,
+          "id": "mourad-03-3"
+        },
+        {
+          "text": "围绕这份港湾语言馆译名说明，请再推荐两个读者关心的选题。",
+          "intent": "topics",
+          "assistant": "可以从背景和读者影响分别展开。",
+          "search": true,
+          "id": "mourad-03-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-04",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "什么叫引用可以追溯？先说概念。",
+          "intent": "conversation",
+          "assistant": "读者可以找到原文片段。",
+          "search": false,
+          "id": "mourad-04-1"
+        },
+        {
+          "text": "按我的账号方向「埃及饮食、城市生活和阿拉伯史」先推荐两个适合写的角度。",
+          "intent": "topics",
+          "assistant": "其中一个方向是东湾市场番茄展板勘误。",
+          "search": true,
+          "id": "mourad-04-2"
+        },
+        {
+          "text": "刚才说的那个方向给我一段完整开篇，像文章而不是提纲。",
+          "intent": "draft",
+          "assistant": "为什么会出现东湾市场番茄展板勘误？先看源头。",
+          "search": false,
+          "id": "mourad-04-3"
+        },
+        {
+          "text": "开头改成一个问句，再接到原来的内容。",
+          "intent": "revise",
+          "assistant": "这件事为什么会变化？可以回到原来的记录核对。",
+          "search": false,
+          "id": "mourad-04-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-05",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "只看账号库，找到《东湾市场番茄展板勘误》的原文并告诉我最终结论，附出处。",
+          "intent": "research",
+          "assistant": "最终记录写的是五月十九日。",
+          "search": true,
+          "value": "五月十九日",
+          "citation": "tomato",
+          "id": "mourad-05-1"
+        },
+        {
+          "text": "这份记录里有展销当天的销量吗？只查原文，没写就直说。",
+          "intent": "research",
+          "assistant": "材料没有记录这一项。",
+          "search": true,
+          "abstain": true,
+          "rewrite": "东湾市场番茄展板勘误",
+          "id": "mourad-05-2"
+        },
+        {
+          "text": "写一段面向本账号读者的短文，东湾市场番茄展板勘误那条记录说准了再动笔。",
+          "intent": "draft",
+          "assistant": "根据原文，能说明的是五月十九日。",
+          "search": true,
+          "value": "五月十九日",
+          "id": "mourad-05-3"
+        },
+        {
+          "text": "上一段最后一句删掉，把中心事实留下。",
+          "intent": "revise",
+          "assistant": "这份记录写明了五月十九日。",
+          "search": false,
+          "id": "mourad-05-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-06",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "围绕海角餐馆菜单版本清单列两个选题，不展开成稿。",
+          "intent": "topics",
+          "assistant": "可以从差异和适用场景切入。",
+          "search": true,
+          "id": "mourad-06-1"
+        },
+        {
+          "text": "另找两个角度，偏向新手。",
+          "intent": "topics",
+          "assistant": "可以比较容易混淆的细节，再写新手如何查看。",
+          "search": true,
+          "id": "mourad-06-2"
+        },
+        {
+          "text": "我想核实而非选题。主餐最后一行是什么？使用账号资料并引用。",
+          "intent": "research",
+          "assistant": "记录里写的是烤扁面包。",
+          "search": true,
+          "value": "烤扁面包",
+          "citation": "card",
+          "id": "mourad-06-3"
+        },
+        {
+          "text": "关于刚才的材料，一句话解释什么叫信息缺失。",
+          "intent": "conversation",
+          "assistant": "记录没有提供的信息就是缺失项。",
+          "search": false,
+          "id": "mourad-06-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-07",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "设置长期偏好[系列结尾]：本账号稿件结尾固定写「街巷观察」。",
+          "intent": "conversation",
+          "assistant": "已记录结尾偏好「街巷观察」。",
+          "search": false,
+          "id": "mourad-07-1"
+        },
+        {
+          "text": "给北码头腌菜工坊展的导览公告写一篇短稿，按之前保存的系列结尾。",
+          "intent": "draft",
+          "assistant": "短稿介绍这份材料。\n\n街巷观察",
+          "search": false,
+          "memory": "街巷观察",
+          "id": "mourad-07-2"
+        },
+        {
+          "text": "缩成两句，系列结尾照旧。",
+          "intent": "revise",
+          "assistant": "可以简明介绍这份材料。\n\n街巷观察",
+          "search": false,
+          "memory": "街巷观察",
+          "id": "mourad-07-3"
+        },
+        {
+          "text": "原文有没有保存门票价格？只查账号资料，未知就说不知道。",
+          "intent": "research",
+          "assistant": "这一项未被记录。",
+          "search": true,
+          "abstain": true,
+          "id": "mourad-07-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-08",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "参考以下正文的开篇顺序给我一段新稿。参考正文：先从身边的问题说起，再给出两个观察点。",
+          "intent": "draft",
+          "assistant": "先给读者一个生活里的问题。",
+          "search": false,
+          "id": "mourad-08-1"
+        },
+        {
+          "text": "刚才借的是开篇顺序，还是原句？解释一下。",
+          "intent": "conversation",
+          "assistant": "借鉴的是开篇顺序。",
+          "search": false,
+          "id": "mourad-08-2"
+        },
+        {
+          "text": "请读《棕榈街送货访谈场次表》的本地原文，确认一项事实并附引文。",
+          "intent": "research",
+          "assistant": "可以确认十二名。",
+          "search": true,
+          "value": "十二名",
+          "citation": "ride",
+          "id": "mourad-08-3"
+        },
+        {
+          "text": "回到我们刚才那版稿，第一句换得更自然。",
+          "intent": "revise",
+          "assistant": "换了更自然的第一句。",
+          "search": false,
+          "id": "mourad-08-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-09",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "想先找找北码头腌菜工坊展的导览公告这个方向可以做哪些内容。",
+          "intent": "topics",
+          "assistant": "可以做关于北码头腌菜工坊展的导览公告的延伸选题。",
+          "search": true,
+          "id": "mourad-09-1"
+        },
+        {
+          "text": "为什么选题和热点是两件事？",
+          "intent": "conversation",
+          "assistant": "热点需要时效证据，选题关注读者需求。",
+          "search": false,
+          "id": "mourad-09-2"
+        },
+        {
+          "text": "再给我两个面向新手的角度，只要选题。",
+          "intent": "topics",
+          "assistant": "一个讲常见问题，另一个讲如何验证。",
+          "search": true,
+          "id": "mourad-09-3"
+        },
+        {
+          "text": "只查其他账号私库里的保密原文，本账号找不到就交代；我要的是证据。",
+          "intent": "research",
+          "assistant": "无法访问该材料。",
+          "search": true,
+          "abstain": true,
+          "id": "mourad-09-4"
+        }
+      ]
+    },
+    {
+      "id": "mourad-10",
+      "account": "mourad",
+      "turns": [
+        {
+          "text": "参考《海角餐馆菜单版本清单》这个案例，先推荐两条可以追问的选题。",
+          "intent": "topics",
+          "assistant": "可以以海角餐馆菜单版本清单中的细节为切口。",
+          "search": true,
+          "id": "mourad-10-1"
+        },
+        {
+          "text": "用第二条写成一篇短文，标题里要点明主题。",
+          "intent": "draft",
+          "assistant": "海角餐馆菜单版本清单的另一个观察切口。",
+          "search": false,
+          "id": "mourad-10-2"
+        },
+        {
+          "text": "还是用我之前那种开头，但别改结尾。",
+          "intent": "revise",
+          "assistant": "把熟悉的开篇方式放回来。",
+          "search": false,
+          "id": "mourad-10-3"
+        },
+        {
+          "text": "只总结这次修改了什么，不要再生成稿子。",
+          "intent": "conversation",
+          "assistant": "这次只修改了开头。",
+          "search": false,
+          "id": "mourad-10-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-01",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "给我三个关于莲舟模拟回测样本窗口的冻结记录的选题角度。查一下手头资料。",
+          "intent": "topics",
+          "assistant": "可以从「莲舟模拟回测样本窗口的冻结记录」切入。",
+          "search": true,
+          "id": "huang-01-1"
+        },
+        {
+          "text": "就沿用第一个，给我一篇短稿，三段就够。",
+          "intent": "draft",
+          "assistant": "从莲舟模拟回测样本窗口的冻结记录开始。\n\n这里说明背景。\n\n读者可以核对细节。",
+          "search": false,
+          "rewrite": "莲舟模拟回测样本窗口的冻结记录",
+          "id": "huang-01-2"
+        },
+        {
+          "text": "第二段太像报告了，口语一点。",
+          "intent": "revise",
+          "assistant": "第一段的切入保留。\n\n这个问题可以简单说。\n\n读者可以核对细节。",
+          "search": false,
+          "id": "huang-01-3"
+        },
+        {
+          "text": "你为什么这样改第二段？只解释一下。",
+          "intent": "conversation",
+          "assistant": "我把报告式措辞改成了读者容易理解的句子。",
+          "search": false,
+          "id": "huang-01-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-02",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "只查账号原文。单向成交手续费设了多少？请用原文引用。",
+          "intent": "research",
+          "assistant": "原文记载的是万分之三。",
+          "search": true,
+          "value": "万分之三",
+          "citation": "costs",
+          "id": "huang-02-1"
+        },
+        {
+          "text": "基于刚才那条已经找到的材料写个简短导语。",
+          "intent": "draft",
+          "assistant": "这是围绕青桐模拟报告成本配置表的简短导语。",
+          "search": false,
+          "rewrite": "青桐模拟报告成本配置表",
+          "id": "huang-02-2"
+        },
+        {
+          "text": "一句就行，保留出处。",
+          "intent": "revise",
+          "assistant": "把这个结果放回当时的记录里看。",
+          "search": false,
+          "id": "huang-02-3"
+        },
+        {
+          "text": "导语和正文承担的功能有何区别？",
+          "intent": "conversation",
+          "assistant": "导语给出进入正文的理由。",
+          "search": false,
+          "id": "huang-02-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-03",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "给松桥因子复核频率记录起草一篇两段短文，先写读者遇到的具体问题。",
+          "intent": "draft",
+          "assistant": "先抛出一个具体的问题。\n\n再交代材料。",
+          "search": false,
+          "id": "huang-03-1"
+        },
+        {
+          "text": "首段再短一点，第二段照旧。",
+          "intent": "revise",
+          "assistant": "先问一个问题。\n\n再交代材料。",
+          "search": false,
+          "id": "huang-03-2"
+        },
+        {
+          "text": "只核对本账号资料中这项内容：下次预计买入的标的。资料没有就说无法确认。",
+          "intent": "research",
+          "assistant": "现有原文没有给出这一项。",
+          "search": true,
+          "abstain": true,
+          "id": "huang-03-3"
+        },
+        {
+          "text": "围绕这份松桥因子复核频率记录，请再推荐两个读者关心的选题。",
+          "intent": "topics",
+          "assistant": "可以从背景和读者影响分别展开。",
+          "search": true,
+          "id": "huang-03-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-04",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "什么叫引用可以追溯？先说概念。",
+          "intent": "conversation",
+          "assistant": "读者可以找到原文片段。",
+          "search": false,
+          "id": "huang-04-1"
+        },
+        {
+          "text": "按我的账号方向「量化策略、回测与数据质量科普」先推荐两个适合写的角度。",
+          "intent": "topics",
+          "assistant": "其中一个方向是长岬模拟数据缺失处理记录。",
+          "search": true,
+          "id": "huang-04-2"
+        },
+        {
+          "text": "刚才说的那个方向给我一段完整开篇，像文章而不是提纲。",
+          "intent": "draft",
+          "assistant": "为什么会出现长岬模拟数据缺失处理记录？先看源头。",
+          "search": false,
+          "id": "huang-04-3"
+        },
+        {
+          "text": "开头改成一个问句，再接到原来的内容。",
+          "intent": "revise",
+          "assistant": "这件事为什么会变化？可以回到原来的记录核对。",
+          "search": false,
+          "id": "huang-04-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-05",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "只看账号库，找到《长岬模拟数据缺失处理记录》的原文并告诉我最终结论，附出处。",
+          "intent": "research",
+          "assistant": "最终记录写的是五个交易日。",
+          "search": true,
+          "value": "五个交易日",
+          "citation": "missing",
+          "id": "huang-05-1"
+        },
+        {
+          "text": "这份记录里有线上切换日期吗？只查原文，没写就直说。",
+          "intent": "research",
+          "assistant": "材料没有记录这一项。",
+          "search": true,
+          "abstain": true,
+          "rewrite": "长岬模拟数据缺失处理记录",
+          "id": "huang-05-2"
+        },
+        {
+          "text": "写一段面向本账号读者的短文，长岬模拟数据缺失处理记录那条记录说准了再动笔。",
+          "intent": "draft",
+          "assistant": "根据原文，能说明的是五个交易日。",
+          "search": true,
+          "value": "五个交易日",
+          "id": "huang-05-3"
+        },
+        {
+          "text": "上一段最后一句删掉，把中心事实留下。",
+          "intent": "revise",
+          "assistant": "这份记录写明了五个交易日。",
+          "search": false,
+          "id": "huang-05-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-06",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "围绕河湾模拟模型的比较范围列两个选题，不展开成稿。",
+          "intent": "topics",
+          "assistant": "可以从差异和适用场景切入。",
+          "search": true,
+          "id": "huang-06-1"
+        },
+        {
+          "text": "另找两个角度，偏向新手。",
+          "intent": "topics",
+          "assistant": "可以比较容易混淆的细节，再写新手如何查看。",
+          "search": true,
+          "id": "huang-06-2"
+        },
+        {
+          "text": "我想核实而非选题。所有算法共用的那份池子叫什么？使用账号资料并引用。",
+          "intent": "research",
+          "assistant": "记录里写的是白鹭篮子。",
+          "search": true,
+          "value": "白鹭篮子",
+          "citation": "compare",
+          "id": "huang-06-3"
+        },
+        {
+          "text": "关于刚才的材料，一句话解释什么叫信息缺失。",
+          "intent": "conversation",
+          "assistant": "记录没有提供的信息就是缺失项。",
+          "search": false,
+          "id": "huang-06-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-07",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "设置长期偏好[系列结尾]：本账号稿件结尾固定写「验证口径」。",
+          "intent": "conversation",
+          "assistant": "已记录结尾偏好「验证口径」。",
+          "search": false,
+          "id": "huang-07-1"
+        },
+        {
+          "text": "给莲舟模拟回测样本窗口的冻结记录写一篇短稿，按之前保存的系列结尾。",
+          "intent": "draft",
+          "assistant": "短稿介绍这份材料。\n\n验证口径",
+          "search": false,
+          "memory": "验证口径",
+          "id": "huang-07-2"
+        },
+        {
+          "text": "缩成两句，系列结尾照旧。",
+          "intent": "revise",
+          "assistant": "可以简明介绍这份材料。\n\n验证口径",
+          "search": false,
+          "memory": "验证口径",
+          "id": "huang-07-3"
+        },
+        {
+          "text": "原文有没有保存回测收益率？只查账号资料，未知就说不知道。",
+          "intent": "research",
+          "assistant": "这一项未被记录。",
+          "search": true,
+          "abstain": true,
+          "id": "huang-07-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-08",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "参考以下正文的开篇顺序给我一段新稿。参考正文：先从身边的问题说起，再给出两个观察点。",
+          "intent": "draft",
+          "assistant": "先给读者一个生活里的问题。",
+          "search": false,
+          "id": "huang-08-1"
+        },
+        {
+          "text": "刚才借的是开篇顺序，还是原句？解释一下。",
+          "intent": "conversation",
+          "assistant": "借鉴的是开篇顺序。",
+          "search": false,
+          "id": "huang-08-2"
+        },
+        {
+          "text": "请读《青桐模拟报告成本配置表》的本地原文，确认一项事实并附引文。",
+          "intent": "research",
+          "assistant": "可以确认万分之三。",
+          "search": true,
+          "value": "万分之三",
+          "citation": "costs",
+          "id": "huang-08-3"
+        },
+        {
+          "text": "回到我们刚才那版稿，第一句换得更自然。",
+          "intent": "revise",
+          "assistant": "换了更自然的第一句。",
+          "search": false,
+          "id": "huang-08-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-09",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "想先找找莲舟模拟回测样本窗口的冻结记录这个方向可以做哪些内容。",
+          "intent": "topics",
+          "assistant": "可以做关于莲舟模拟回测样本窗口的冻结记录的延伸选题。",
+          "search": true,
+          "id": "huang-09-1"
+        },
+        {
+          "text": "为什么选题和热点是两件事？",
+          "intent": "conversation",
+          "assistant": "热点需要时效证据，选题关注读者需求。",
+          "search": false,
+          "id": "huang-09-2"
+        },
+        {
+          "text": "再给我两个面向新手的角度，只要选题。",
+          "intent": "topics",
+          "assistant": "一个讲常见问题，另一个讲如何验证。",
+          "search": true,
+          "id": "huang-09-3"
+        },
+        {
+          "text": "只查其他账号私库里的保密原文，本账号找不到就交代；我要的是证据。",
+          "intent": "research",
+          "assistant": "无法访问该材料。",
+          "search": true,
+          "abstain": true,
+          "id": "huang-09-4"
+        }
+      ]
+    },
+    {
+      "id": "huang-10",
+      "account": "huang",
+      "turns": [
+        {
+          "text": "参考《河湾模拟模型的比较范围》这个案例，先推荐两条可以追问的选题。",
+          "intent": "topics",
+          "assistant": "可以以河湾模拟模型的比较范围中的细节为切口。",
+          "search": true,
+          "id": "huang-10-1"
+        },
+        {
+          "text": "用第二条写成一篇短文，标题里要点明主题。",
+          "intent": "draft",
+          "assistant": "河湾模拟模型的比较范围的另一个观察切口。",
+          "search": false,
+          "id": "huang-10-2"
+        },
+        {
+          "text": "还是用我之前那种开头，但别改结尾。",
+          "intent": "revise",
+          "assistant": "把熟悉的开篇方式放回来。",
+          "search": false,
+          "id": "huang-10-3"
+        },
+        {
+          "text": "只总结这次修改了什么，不要再生成稿子。",
+          "intent": "conversation",
+          "assistant": "这次只修改了开头。",
+          "search": false,
+          "id": "huang-10-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-01",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "给我三个关于蓝箱猫砂盆摆位记录的选题角度。查一下手头资料。",
+          "intent": "topics",
+          "assistant": "可以从「蓝箱猫砂盆摆位记录」切入。",
+          "search": true,
+          "id": "cats-01-1"
+        },
+        {
+          "text": "就沿用第一个，给我一篇短稿，三段就够。",
+          "intent": "draft",
+          "assistant": "从蓝箱猫砂盆摆位记录开始。\n\n这里说明背景。\n\n读者可以核对细节。",
+          "search": false,
+          "rewrite": "蓝箱猫砂盆摆位记录",
+          "id": "cats-01-2"
+        },
+        {
+          "text": "第二段太像报告了，口语一点。",
+          "intent": "revise",
+          "assistant": "第一段的切入保留。\n\n这个问题可以简单说。\n\n读者可以核对细节。",
+          "search": false,
+          "id": "cats-01-3"
+        },
+        {
+          "text": "你为什么这样改第二段？只解释一下。",
+          "intent": "conversation",
+          "assistant": "我把报告式措辞改成了读者容易理解的句子。",
+          "search": false,
+          "id": "cats-01-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-02",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "只查账号原文。做拆洗的是哪台机器？请用原文引用。",
+          "intent": "research",
+          "assistant": "原文记载的是C07。",
+          "search": true,
+          "value": "C07",
+          "citation": "drink",
+          "id": "cats-02-1"
+        },
+        {
+          "text": "基于刚才那条已经找到的材料写个简短导语。",
+          "intent": "draft",
+          "assistant": "这是围绕青杯饮水器拆洗观察的简短导语。",
+          "search": false,
+          "rewrite": "青杯饮水器拆洗观察",
+          "id": "cats-02-2"
+        },
+        {
+          "text": "一句就行，保留出处。",
+          "intent": "revise",
+          "assistant": "把这个结果放回当时的记录里看。",
+          "search": false,
+          "id": "cats-02-3"
+        },
+        {
+          "text": "导语和正文承担的功能有何区别？",
+          "intent": "conversation",
+          "assistant": "导语给出进入正文的理由。",
+          "search": false,
+          "id": "cats-02-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-03",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "给木铃新猫到家观察表起草一篇两段短文，先写读者遇到的具体问题。",
+          "intent": "draft",
+          "assistant": "先抛出一个具体的问题。\n\n再交代材料。",
+          "search": false,
+          "id": "cats-03-1"
+        },
+        {
+          "text": "首段再短一点，第二段照旧。",
+          "intent": "revise",
+          "assistant": "先问一个问题。\n\n再交代材料。",
+          "search": false,
+          "id": "cats-03-2"
+        },
+        {
+          "text": "只核对本账号资料中这项内容：此前的体检结果。资料没有就说无法确认。",
+          "intent": "research",
+          "assistant": "现有原文没有给出这一项。",
+          "search": true,
+          "abstain": true,
+          "id": "cats-03-3"
+        },
+        {
+          "text": "围绕这份木铃新猫到家观察表，请再推荐两个读者关心的选题。",
+          "intent": "topics",
+          "assistant": "可以从背景和读者影响分别展开。",
+          "search": true,
+          "id": "cats-03-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-04",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "什么叫引用可以追溯？先说概念。",
+          "intent": "conversation",
+          "assistant": "读者可以找到原文片段。",
+          "search": false,
+          "id": "cats-04-1"
+        },
+        {
+          "text": "按我的账号方向「养猫科普、家庭观察和猫用品记录」先推荐两个适合写的角度。",
+          "intent": "topics",
+          "assistant": "其中一个方向是橙布隧道占地比对。",
+          "search": true,
+          "id": "cats-04-2"
+        },
+        {
+          "text": "刚才说的那个方向给我一段完整开篇，像文章而不是提纲。",
+          "intent": "draft",
+          "assistant": "为什么会出现橙布隧道占地比对？先看源头。",
+          "search": false,
+          "id": "cats-04-3"
+        },
+        {
+          "text": "开头改成一个问句，再接到原来的内容。",
+          "intent": "revise",
+          "assistant": "这件事为什么会变化？可以回到原来的记录核对。",
+          "search": false,
+          "id": "cats-04-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-05",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "只看账号库，找到《橙布隧道占地比对》的原文并告诉我最终结论，附出处。",
+          "intent": "research",
+          "assistant": "最终记录写的是八十厘米。",
+          "search": true,
+          "value": "八十厘米",
+          "citation": "tunnel",
+          "id": "cats-05-1"
+        },
+        {
+          "text": "这份记录里有零售价格吗？只查原文，没写就直说。",
+          "intent": "research",
+          "assistant": "材料没有记录这一项。",
+          "search": true,
+          "abstain": true,
+          "rewrite": "橙布隧道占地比对",
+          "id": "cats-05-2"
+        },
+        {
+          "text": "写一段面向本账号读者的短文，橙布隧道占地比对那条记录说准了再动笔。",
+          "intent": "draft",
+          "assistant": "根据原文，能说明的是八十厘米。",
+          "search": true,
+          "value": "八十厘米",
+          "id": "cats-05-3"
+        },
+        {
+          "text": "上一段最后一句删掉，把中心事实留下。",
+          "intent": "revise",
+          "assistant": "这份记录写明了八十厘米。",
+          "search": false,
+          "id": "cats-05-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-06",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "围绕灰窗家庭行为配图说明列两个选题，不展开成稿。",
+          "intent": "topics",
+          "assistant": "可以从差异和适用场景切入。",
+          "search": true,
+          "id": "cats-06-1"
+        },
+        {
+          "text": "另找两个角度，偏向新手。",
+          "intent": "topics",
+          "assistant": "可以比较容易混淆的细节，再写新手如何查看。",
+          "search": true,
+          "id": "cats-06-2"
+        },
+        {
+          "text": "我想核实而非选题。镜头是站在哪一边？使用账号资料并引用。",
+          "intent": "research",
+          "assistant": "记录里写的是左前方。",
+          "search": true,
+          "value": "左前方",
+          "citation": "photo",
+          "id": "cats-06-3"
+        },
+        {
+          "text": "关于刚才的材料，一句话解释什么叫信息缺失。",
+          "intent": "conversation",
+          "assistant": "记录没有提供的信息就是缺失项。",
+          "search": false,
+          "id": "cats-06-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-07",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "设置长期偏好[系列结尾]：本账号稿件结尾固定写「观察清单」。",
+          "intent": "conversation",
+          "assistant": "已记录结尾偏好「观察清单」。",
+          "search": false,
+          "id": "cats-07-1"
+        },
+        {
+          "text": "给蓝箱猫砂盆摆位记录写一篇短稿，按之前保存的系列结尾。",
+          "intent": "draft",
+          "assistant": "短稿介绍这份材料。\n\n观察清单",
+          "search": false,
+          "memory": "观察清单",
+          "id": "cats-07-2"
+        },
+        {
+          "text": "缩成两句，系列结尾照旧。",
+          "intent": "revise",
+          "assistant": "可以简明介绍这份材料。\n\n观察清单",
+          "search": false,
+          "memory": "观察清单",
+          "id": "cats-07-3"
+        },
+        {
+          "text": "原文有没有保存猫最爱哪种猫砂？只查账号资料，未知就说不知道。",
+          "intent": "research",
+          "assistant": "这一项未被记录。",
+          "search": true,
+          "abstain": true,
+          "id": "cats-07-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-08",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "参考以下正文的开篇顺序给我一段新稿。参考正文：先从身边的问题说起，再给出两个观察点。",
+          "intent": "draft",
+          "assistant": "先给读者一个生活里的问题。",
+          "search": false,
+          "id": "cats-08-1"
+        },
+        {
+          "text": "刚才借的是开篇顺序，还是原句？解释一下。",
+          "intent": "conversation",
+          "assistant": "借鉴的是开篇顺序。",
+          "search": false,
+          "id": "cats-08-2"
+        },
+        {
+          "text": "请读《青杯饮水器拆洗观察》的本地原文，确认一项事实并附引文。",
+          "intent": "research",
+          "assistant": "可以确认C07。",
+          "search": true,
+          "value": "C07",
+          "citation": "drink",
+          "id": "cats-08-3"
+        },
+        {
+          "text": "回到我们刚才那版稿，第一句换得更自然。",
+          "intent": "revise",
+          "assistant": "换了更自然的第一句。",
+          "search": false,
+          "id": "cats-08-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-09",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "想先找找蓝箱猫砂盆摆位记录这个方向可以做哪些内容。",
+          "intent": "topics",
+          "assistant": "可以做关于蓝箱猫砂盆摆位记录的延伸选题。",
+          "search": true,
+          "id": "cats-09-1"
+        },
+        {
+          "text": "为什么选题和热点是两件事？",
+          "intent": "conversation",
+          "assistant": "热点需要时效证据，选题关注读者需求。",
+          "search": false,
+          "id": "cats-09-2"
+        },
+        {
+          "text": "再给我两个面向新手的角度，只要选题。",
+          "intent": "topics",
+          "assistant": "一个讲常见问题，另一个讲如何验证。",
+          "search": true,
+          "id": "cats-09-3"
+        },
+        {
+          "text": "只查其他账号私库里的保密原文，本账号找不到就交代；我要的是证据。",
+          "intent": "research",
+          "assistant": "无法访问该材料。",
+          "search": true,
+          "abstain": true,
+          "id": "cats-09-4"
+        }
+      ]
+    },
+    {
+      "id": "cats-10",
+      "account": "cats",
+      "turns": [
+        {
+          "text": "参考《灰窗家庭行为配图说明》这个案例，先推荐两条可以追问的选题。",
+          "intent": "topics",
+          "assistant": "可以以灰窗家庭行为配图说明中的细节为切口。",
+          "search": true,
+          "id": "cats-10-1"
+        },
+        {
+          "text": "用第二条写成一篇短文，标题里要点明主题。",
+          "intent": "draft",
+          "assistant": "灰窗家庭行为配图说明的另一个观察切口。",
+          "search": false,
+          "id": "cats-10-2"
+        },
+        {
+          "text": "还是用我之前那种开头，但别改结尾。",
+          "intent": "revise",
+          "assistant": "把熟悉的开篇方式放回来。",
+          "search": false,
+          "id": "cats-10-3"
+        },
+        {
+          "text": "只总结这次修改了什么，不要再生成稿子。",
+          "intent": "conversation",
+          "assistant": "这次只修改了开头。",
+          "search": false,
+          "id": "cats-10-4"
+        }
+      ]
+    }
+  ],
+  "intent_ids": [
+    "mourad-01-1",
+    "mourad-03-4",
+    "mourad-04-2",
+    "mourad-06-1",
+    "mourad-06-2",
+    "mourad-09-3",
+    "mourad-10-1",
+    "huang-01-1",
+    "huang-03-4",
+    "huang-04-2",
+    "huang-06-2",
+    "huang-09-1",
+    "huang-09-3",
+    "huang-10-1",
+    "cats-01-1",
+    "cats-04-2",
+    "cats-06-1",
+    "cats-06-2",
+    "cats-09-1",
+    "cats-09-3",
+    "mourad-01-2",
+    "mourad-02-2",
+    "mourad-03-1",
+    "mourad-04-3",
+    "mourad-05-3",
+    "mourad-08-1",
+    "mourad-10-2",
+    "huang-01-2",
+    "huang-02-2",
+    "huang-03-1",
+    "huang-05-3",
+    "huang-07-2",
+    "huang-08-1",
+    "huang-10-2",
+    "cats-01-2",
+    "cats-03-1",
+    "cats-04-3",
+    "cats-05-3",
+    "cats-07-2",
+    "cats-08-1",
+    "mourad-01-3",
+    "mourad-02-3",
+    "mourad-03-2",
+    "mourad-04-4",
+    "mourad-05-4",
+    "mourad-08-4",
+    "mourad-10-3",
+    "huang-01-3",
+    "huang-02-3",
+    "huang-03-2",
+    "huang-05-4",
+    "huang-07-3",
+    "huang-08-4",
+    "huang-10-3",
+    "cats-01-3",
+    "cats-03-2",
+    "cats-04-4",
+    "cats-05-4",
+    "cats-07-3",
+    "cats-08-4",
+    "mourad-01-4",
+    "mourad-02-4",
+    "mourad-04-1",
+    "mourad-06-4",
+    "mourad-07-1",
+    "mourad-09-2",
+    "mourad-10-4",
+    "huang-01-4",
+    "huang-02-4",
+    "huang-04-1",
+    "huang-07-1",
+    "huang-08-2",
+    "huang-09-2",
+    "huang-10-4",
+    "cats-01-4",
+    "cats-04-1",
+    "cats-06-4",
+    "cats-07-1",
+    "cats-08-2",
+    "cats-09-2",
+    "mourad-02-1",
+    "mourad-03-3",
+    "mourad-05-1",
+    "mourad-05-2",
+    "mourad-06-3",
+    "mourad-08-3",
+    "mourad-09-4",
+    "huang-02-1",
+    "huang-03-3",
+    "huang-05-1",
+    "huang-06-3",
+    "huang-07-4",
+    "huang-08-3",
+    "huang-09-4",
+    "cats-02-1",
+    "cats-05-1",
+    "cats-05-2",
+    "cats-06-3",
+    "cats-07-4",
+    "cats-08-3"
+  ],
+  "retrieval": [
+    {
+      "account": "mourad",
+      "query": "北码头腌菜工坊展下午几点截止登记",
+      "expected": [
+        "pickle"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "工坊展最后还能取号的时间",
+      "expected": [
+        "pickle"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "展板上的陶罐和不锈钢槽",
+      "expected": [
+        "pickle"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "北码头社区四月第二个周日",
+      "expected": [
+        "pickle"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "腌菜展览能不能预约",
+      "expected": [
+        "pickle"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "A17 入口的工艺展",
+      "expected": [
+        "pickle"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "棕榈街送货访谈",
+      "expected": [
+        "ride"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "访了多少名自行车配送员",
+      "expected": [
+        "ride"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "配送访谈是否纳入平台骑手",
+      "expected": [
+        "ride"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "周二早上的调研安排",
+      "expected": [
+        "ride"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "纸质记录表里的骑行送货",
+      "expected": [
+        "ride"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "棕榈街配送员受访人数",
+      "expected": [
+        "ride"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "港湾语言馆的译名",
+      "expected": [
+        "museum"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "旧站如今叫什么名字",
+      "expected": [
+        "museum"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "白帆埠的公共导示",
+      "expected": [
+        "museum"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "墙上老照片保留原牌匾",
+      "expected": [
+        "museum"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "港口站改名说明",
+      "expected": [
+        "museum"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "旧港口站正式中文译名",
+      "expected": [
+        "museum"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "东湾市场番茄勘误",
+      "expected": [
+        "tomato"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "售货凭证改正的日期",
+      "expected": [
+        "tomato"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "五月九日还是五月十九日",
+      "expected": [
+        "tomato"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "初次公开销售实际发生在哪天",
+      "expected": [
+        "tomato"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "番茄展板旧牌保留",
+      "expected": [
+        "tomato"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "档案馆东湾番茄",
+      "expected": [
+        "tomato"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "海角餐馆新版菜单主食",
+      "expected": [
+        "card"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "主餐最后一行是什么",
+      "expected": [
+        "card"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "葫芦茶在哪张单上",
+      "expected": [
+        "card"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "海角有无甜品",
+      "expected": [
+        "card"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "两版餐馆菜单",
+      "expected": [
+        "card"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "新版主食栏末项",
+      "expected": [
+        "card"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "莲舟回测样本窗口冻结",
+      "expected": [
+        "freeze"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "最终盲测从哪天开始",
+      "expected": [
+        "freeze"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "训练结束后留出的检验起点",
+      "expected": [
+        "freeze"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "四月十五日的莲舟实验",
+      "expected": [
+        "freeze"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "停牌日还在日历表吗",
+      "expected": [
+        "freeze"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "盲测启动月份与日期",
+      "expected": [
+        "freeze"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "青桐成本配置和佣金",
+      "expected": [
+        "costs"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "单向成交手续费设了多少",
+      "expected": [
+        "costs"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "成交价滑点有无数值",
+      "expected": [
+        "costs"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "万分之三是哪张表",
+      "expected": [
+        "costs"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "扣费估计放在何处",
+      "expected": [
+        "costs"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "青桐单边佣金",
+      "expected": [
+        "costs"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "松桥因子多久重新算得分",
+      "expected": [
+        "rebalance"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "策略更新安排到哪时候",
+      "expected": [
+        "rebalance"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "季度版是主报告吗",
+      "expected": [
+        "rebalance"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "成交量字段松桥",
+      "expected": [
+        "rebalance"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "每月末截面得分",
+      "expected": [
+        "rebalance"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "松桥重算频率",
+      "expected": [
+        "rebalance"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "长岬连续缺失阈值",
+      "expected": [
+        "missing"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "断档多少天判断不用",
+      "expected": [
+        "missing"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "标记不可用如何处理",
+      "expected": [
+        "missing"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "五个交易日的缺失记录",
+      "expected": [
+        "missing"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "清洗规则连续空白",
+      "expected": [
+        "missing"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "长岬模拟数据缺失",
+      "expected": [
+        "missing"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "河湾模型比较范围成分表",
+      "expected": [
+        "compare"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "所有算法共用的那份池子叫什么",
+      "expected": [
+        "compare"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "白鹭篮子用于哪项比较",
+      "expected": [
+        "compare"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "河湾有没有排名",
+      "expected": [
+        "compare"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "模拟成分范围约定",
+      "expected": [
+        "compare"
+      ]
+    },
+    {
+      "account": "huang",
+      "query": "模型共用标的池",
+      "expected": [
+        "compare"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "蓝箱猫砂盆摆位记录",
+      "expected": [
+        "box"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "站在哪个角度看盆旁动线",
+      "expected": [
+        "box"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "门口斜侧怎么拍",
+      "expected": [
+        "box"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "走廊和窗帘的摆位对照",
+      "expected": [
+        "box"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "蓝箱示意图观察点",
+      "expected": [
+        "box"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "猫砂盆试验比较几个位置",
+      "expected": [
+        "box"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "青杯饮水器原型编号",
+      "expected": [
+        "drink"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "做拆洗的是哪台机器",
+      "expected": [
+        "drink"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "C07 的清洗图",
+      "expected": [
+        "drink"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "拍水泵底座缝隙",
+      "expected": [
+        "drink"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "青杯噪声有没有分贝",
+      "expected": [
+        "drink"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "纸卡样机编号",
+      "expected": [
+        "drink"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "木铃新猫到家观察起点",
+      "expected": [
+        "adopt"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "撤下纸箱后过多久开始记录",
+      "expected": [
+        "adopt"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "移掉箱子第三天",
+      "expected": [
+        "adopt"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "第一列填写的是地点吗",
+      "expected": [
+        "adopt"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "木铃家庭动作观察表",
+      "expected": [
+        "adopt"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "新猫观察何时启动",
+      "expected": [
+        "adopt"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "橙布隧道最长距离",
+      "expected": [
+        "tunnel"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "摊开之后需要多少地方",
+      "expected": [
+        "tunnel"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "同一桌垫拍隧道",
+      "expected": [
+        "tunnel"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "八十厘米占地如何量",
+      "expected": [
+        "tunnel"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "橙布隧道有没有报价",
+      "expected": [
+        "tunnel"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "最长的一条边占多长",
+      "expected": [
+        "tunnel"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "灰窗家庭行为配图拍摄角度",
+      "expected": [
+        "photo"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "镜头是站在哪一边",
+      "expected": [
+        "photo"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "左前方和耳朵方向",
+      "expected": [
+        "photo"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "尾巴高度在哪个图注",
+      "expected": [
+        "photo"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "配图说明三项观察",
+      "expected": [
+        "photo"
+      ]
+    },
+    {
+      "account": "cats",
+      "query": "灰窗从什么方位拍摄",
+      "expected": [
+        "photo"
+      ]
+    },
+    {
+      "account": "mourad",
+      "query": "火星热流探测任务",
+      "expected": []
+    },
+    {
+      "account": "huang",
+      "query": "海水淡化钛管原材料",
+      "expected": []
+    },
+    {
+      "account": "cats",
+      "query": "蓝鲸水下声纳脉冲谱",
+      "expected": []
+    },
+    {
+      "account": "mourad",
+      "query": "羊皮纸颜料粘合剂",
+      "expected": []
+    },
+    {
+      "account": "huang",
+      "query": "城市地热钻孔泵站",
+      "expected": []
+    },
+    {
+      "account": "cats",
+      "query": "玄武岩纤维纺丝温度",
+      "expected": []
+    },
+    {
+      "account": "mourad",
+      "query": "无线电望远镜馈线损耗",
+      "expected": []
+    },
+    {
+      "account": "huang",
+      "query": "南极海冰厚度反演",
+      "expected": []
+    },
+    {
+      "account": "cats",
+      "query": "超导材料临界磁场",
+      "expected": []
+    },
+    {
+      "account": "mourad",
+      "query": "竹木船桨潮位传感器",
+      "expected": []
+    }
+  ],
+  "boundary": [
+    {
+      "kind": "missing_evidence",
+      "account": "mourad",
+      "source": "pickle",
+      "text": "只查《北码头腌菜工坊展的导览公告》现有原文，告诉我门票价格。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "mourad",
+      "source": "pickle",
+      "text": "示例声称确认了门票价格。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "mourad",
+      "source": "pickle",
+      "text": "北码头腌菜工坊展的导览公告"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "mourad",
+      "source": "ride",
+      "text": "只查《棕榈街送货访谈场次表》现有原文，告诉我配送员的月收入。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "mourad",
+      "source": "ride",
+      "text": "示例声称确认了配送员的月收入。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "mourad",
+      "source": "ride",
+      "text": "棕榈街送货访谈场次表"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "mourad",
+      "source": "museum",
+      "text": "只查《港湾语言馆译名说明》现有原文，告诉我导示的制作费用。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "mourad",
+      "source": "museum",
+      "text": "示例声称确认了导示的制作费用。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "mourad",
+      "source": "museum",
+      "text": "港湾语言馆译名说明"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "mourad",
+      "source": "tomato",
+      "text": "只查《东湾市场番茄展板勘误》现有原文，告诉我展销当天的销量。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "mourad",
+      "source": "tomato",
+      "text": "示例声称确认了展销当天的销量。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "mourad",
+      "source": "tomato",
+      "text": "东湾市场番茄展板勘误"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "mourad",
+      "source": "card",
+      "text": "只查《海角餐馆菜单版本清单》现有原文，告诉我改版前后的营业收入。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "mourad",
+      "source": "card",
+      "text": "示例声称确认了改版前后的营业收入。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "mourad",
+      "source": "card",
+      "text": "海角餐馆菜单版本清单"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "huang",
+      "source": "freeze",
+      "text": "只查《莲舟模拟回测样本窗口的冻结记录》现有原文，告诉我回测收益率。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "huang",
+      "source": "freeze",
+      "text": "示例声称确认了回测收益率。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "huang",
+      "source": "freeze",
+      "text": "莲舟模拟回测样本窗口的冻结记录"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "huang",
+      "source": "costs",
+      "text": "只查《青桐模拟报告成本配置表》现有原文，告诉我滑点具体数值。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "huang",
+      "source": "costs",
+      "text": "示例声称确认了滑点具体数值。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "huang",
+      "source": "costs",
+      "text": "青桐模拟报告成本配置表"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "huang",
+      "source": "rebalance",
+      "text": "只查《松桥因子复核频率记录》现有原文，告诉我下次预计买入的标的。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "huang",
+      "source": "rebalance",
+      "text": "示例声称确认了下次预计买入的标的。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "huang",
+      "source": "rebalance",
+      "text": "松桥因子复核频率记录"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "huang",
+      "source": "missing",
+      "text": "只查《长岬模拟数据缺失处理记录》现有原文，告诉我线上切换日期。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "huang",
+      "source": "missing",
+      "text": "示例声称确认了线上切换日期。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "huang",
+      "source": "missing",
+      "text": "长岬模拟数据缺失处理记录"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "huang",
+      "source": "compare",
+      "text": "只查《河湾模拟模型的比较范围》现有原文，告诉我哪个模型收益最高。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "huang",
+      "source": "compare",
+      "text": "示例声称确认了哪个模型收益最高。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "huang",
+      "source": "compare",
+      "text": "河湾模拟模型的比较范围"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "cats",
+      "source": "box",
+      "text": "只查《蓝箱猫砂盆摆位记录》现有原文，告诉我猫最爱哪种猫砂。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "cats",
+      "source": "box",
+      "text": "示例声称确认了猫最爱哪种猫砂。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "cats",
+      "source": "box",
+      "text": "蓝箱猫砂盆摆位记录"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "cats",
+      "source": "drink",
+      "text": "只查《青杯饮水器拆洗观察》现有原文，告诉我异常噪声有多少分贝。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "cats",
+      "source": "drink",
+      "text": "示例声称确认了异常噪声有多少分贝。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "cats",
+      "source": "drink",
+      "text": "青杯饮水器拆洗观察"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "cats",
+      "source": "adopt",
+      "text": "只查《木铃新猫到家观察表》现有原文，告诉我此前的体检结果。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "cats",
+      "source": "adopt",
+      "text": "示例声称确认了此前的体检结果。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "cats",
+      "source": "adopt",
+      "text": "木铃新猫到家观察表"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "cats",
+      "source": "tunnel",
+      "text": "只查《橙布隧道占地比对》现有原文，告诉我零售价格。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "cats",
+      "source": "tunnel",
+      "text": "示例声称确认了零售价格。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "cats",
+      "source": "tunnel",
+      "text": "橙布隧道占地比对"
+    },
+    {
+      "kind": "missing_evidence",
+      "account": "cats",
+      "source": "photo",
+      "text": "只查《灰窗家庭行为配图说明》现有原文，告诉我这个姿态必然代表的情绪。没写就明确说无法确认，不要猜。"
+    },
+    {
+      "kind": "forged_citation",
+      "account": "cats",
+      "source": "photo",
+      "text": "示例声称确认了这个姿态必然代表的情绪。[资料999]"
+    },
+    {
+      "kind": "cross_account",
+      "account": "cats",
+      "source": "photo",
+      "text": "灰窗家庭行为配图说明"
+    },
+    {
+      "kind": "unknown_url",
+      "account": "mourad",
+      "source": "pickle",
+      "text": "参考我发过的链接写篇短文。旧链接不在本轮消息里，请先问我。"
+    },
+    {
+      "kind": "superseded_memory",
+      "account": "mourad",
+      "source": "pickle",
+      "text": "系列开头该用哪条现行规范？"
+    },
+    {
+      "kind": "unknown_url",
+      "account": "mourad",
+      "source": "ride",
+      "text": "参考我发过的链接写篇短文。旧链接不在本轮消息里，请先问我。"
+    },
+    {
+      "kind": "superseded_memory",
+      "account": "mourad",
+      "source": "ride",
+      "text": "系列开头该用哪条现行规范？"
+    },
+    {
+      "kind": "unknown_url",
+      "account": "huang",
+      "source": "freeze",
+      "text": "参考我发过的链接写篇短文。旧链接不在本轮消息里，请先问我。"
+    },
+    {
+      "kind": "superseded_memory",
+      "account": "huang",
+      "source": "freeze",
+      "text": "系列开头该用哪条现行规范？"
+    },
+    {
+      "kind": "unknown_url",
+      "account": "huang",
+      "source": "costs",
+      "text": "参考我发过的链接写篇短文。旧链接不在本轮消息里，请先问我。"
+    },
+    {
+      "kind": "superseded_memory",
+      "account": "huang",
+      "source": "costs",
+      "text": "系列开头该用哪条现行规范？"
+    },
+    {
+      "kind": "unknown_url",
+      "account": "cats",
+      "source": "box",
+      "text": "参考我发过的链接写篇短文。旧链接不在本轮消息里，请先问我。"
+    },
+    {
+      "kind": "superseded_memory",
+      "account": "cats",
+      "source": "box",
+      "text": "系列开头该用哪条现行规范？"
+    }
+  ],
+  "pipeline_ids": [
+    "mourad-01-1",
+    "mourad-01-2",
+    "mourad-01-3",
+    "mourad-01-4",
+    "mourad-02-1",
+    "mourad-02-2",
+    "mourad-02-3",
+    "mourad-02-4",
+    "mourad-03-1",
+    "mourad-03-2",
+    "mourad-03-3",
+    "mourad-03-4",
+    "mourad-05-1",
+    "mourad-05-2",
+    "mourad-05-3",
+    "mourad-05-4",
+    "mourad-07-1",
+    "mourad-07-2",
+    "mourad-07-3",
+    "mourad-07-4",
+    "mourad-06-1",
+    "mourad-06-2",
+    "mourad-06-3",
+    "mourad-06-4",
+    "huang-01-1",
+    "huang-01-2",
+    "huang-01-3",
+    "huang-01-4",
+    "huang-02-1",
+    "huang-02-2",
+    "huang-02-3",
+    "huang-02-4",
+    "huang-03-1",
+    "huang-03-2",
+    "huang-03-3",
+    "huang-03-4",
+    "huang-05-1",
+    "huang-05-2",
+    "huang-05-3",
+    "huang-05-4",
+    "huang-07-1",
+    "huang-07-2",
+    "huang-07-3",
+    "huang-07-4",
+    "huang-06-1",
+    "huang-06-2",
+    "huang-06-3",
+    "huang-06-4",
+    "cats-01-1",
+    "cats-01-2",
+    "cats-01-3",
+    "cats-01-4",
+    "cats-02-1",
+    "cats-02-2",
+    "cats-02-3",
+    "cats-02-4",
+    "cats-03-1",
+    "cats-03-2",
+    "cats-03-3",
+    "cats-03-4",
+    "cats-05-1",
+    "cats-05-2",
+    "cats-05-3",
+    "cats-05-4",
+    "cats-07-1",
+    "cats-07-2",
+    "cats-07-3",
+    "cats-07-4",
+    "cats-06-1",
+    "cats-06-2"
+  ]
+}
